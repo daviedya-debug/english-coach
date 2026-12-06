@@ -142,3 +142,17 @@ textarea { font: inherit; padding: 10px; border: 1px solid var(--line); border-r
 .pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .seg { flex-wrap: wrap; }
 .seg button { white-space: nowrap; padding-left: 8px; padding-right: 8px; font-size: 15px; }
+
+/* drills */
+.tiles { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.tile { padding: 10px 14px; border-radius: 12px; font-size: 18px; }
+.answerbox { min-height: 96px; border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; }
+.answerbox.ok { border-color: var(--good); }
+.answerbox.no { border-color: var(--bad); }
+.bigtile { min-height: 84px; font-size: 20px; }
+.slot { min-width: 70px; border-style: dashed; padding: 2px 10px; font-size: inherit; }
+.slot.ok { border-color: var(--good); }
+.slot.no { border-color: var(--bad); }
+.explain.good { border-color: var(--good); }
+.explain.bad { border-color: var(--bad); }
+textarea { width: 100%; font: inherit; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: inherit; }

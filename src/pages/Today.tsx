@@ -6,7 +6,7 @@ import { getAllCards, loadDaily, streak, today, todayStat } from '../lib/storage
 import { computeProgress, PROMO, type Progress } from '../lib/promotion';
 import { LEVEL_LABEL, type Level, type Settings } from '../types';
 
-export type Goto = 'words' | 'reading' | 'conv' | 'speak' | 'grammar' | 'settings';
+export type Goto = 'words' | 'drills' | 'reading' | 'conv' | 'speak' | 'grammar' | 'settings';
 
 interface Props {
   settings: Settings;
@@ -70,6 +70,7 @@ export default function Today({ settings, onStartPlacement, goto, onStartExam, o
   const vocabDone = newLeft === 0 && due === 0;
   const items: { icon: string; label: string; detail: string; done: boolean; go: Goto }[] = [
     { icon: '🗂️', label: '單字 Vocabulary', detail: `${due} 張待複習 · 新字還有 ${newLeft} 個`, done: vocabDone, go: 'words' },
+    { icon: '🎮', label: '今日課程 Lesson', detail: '約 10 分鐘的混合練習（不耗 AI）', done: (stat.drill ?? 0) >= 1, go: 'drills' },
     { icon: '📖', label: '閱讀與聽力 Reading', detail: '1 篇短文 + 理解題', done: (stat.reading ?? 0) >= 1, go: 'reading' },
     { icon: '🎤', label: '口說 Speaking', detail: '對話或跟讀 5 次以上', done: (stat.speaking ?? 0) >= 5, go: 'speak' },
     { icon: '💼', label: '會話 Conversation', detail: '1 組聽力、對話、回答題或搭配詞', done: (stat.conv ?? 0) >= 1, go: 'conv' },
@@ -79,7 +80,7 @@ export default function Today({ settings, onStartPlacement, goto, onStartExam, o
 
   const week = lastDays(7).map((d) => {
     const s = daily[d];
-    const n = s ? s.reviewed + s.newLearned + (s.reading ?? 0) * 5 + (s.speaking ?? 0) + (s.grammar ?? 0) * 5 + (s.conv ?? 0) * 5 : 0;
+    const n = s ? s.reviewed + s.newLearned + (s.reading ?? 0) * 5 + (s.speaking ?? 0) + (s.grammar ?? 0) * 5 + (s.conv ?? 0) * 5 + (s.drill ?? 0) * 5 : 0;
     return { d, n };
   });
   const max = Math.max(1, ...week.map((w) => w.n));

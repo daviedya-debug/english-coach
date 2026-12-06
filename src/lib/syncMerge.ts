@@ -82,6 +82,7 @@ export function mergeSnapshots(local: Snapshot, remote: Snapshot): Snapshot {
       ...(a?.speaking || b?.speaking ? { speaking: m(a?.speaking, b?.speaking) } : {}),
       ...(a?.grammar || b?.grammar ? { grammar: m(a?.grammar, b?.grammar) } : {}),
       ...(a?.conv || b?.conv ? { conv: m(a?.conv, b?.conv) } : {}),
+      ...(a?.drill || b?.drill ? { drill: m(a?.drill, b?.drill) } : {}),
     };
   }
 

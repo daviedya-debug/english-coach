@@ -49,7 +49,7 @@ function activeDaysSince(since: string): number {
   let n = 0;
   for (const [d, s] of Object.entries(daily)) {
     if (d < since || d > today()) continue;
-    if (s.reviewed + s.newLearned + (s.reading ?? 0) + (s.speaking ?? 0) + (s.grammar ?? 0) + (s.conv ?? 0) > 0) n++;
+    if (s.reviewed + s.newLearned + (s.reading ?? 0) + (s.speaking ?? 0) + (s.grammar ?? 0) + (s.conv ?? 0) + (s.drill ?? 0) > 0) n++;
   }
   return n;
 }
@@ -78,7 +78,7 @@ export async function computeProgress(settings: Settings): Promise<Progress | nu
     mk('vocab', '單字掌握', vocabValue, `穩定記住 ${mastered} / ${cards.length} 張（至少要有 ${PROMO.vocabMinCards} 張本級單字）`),
     mk('listenRead', '聽力與閱讀', ratioOf(lr), `最近 ${Math.min(lr.length, PROMO.recent)} 次（至少 ${PROMO.minSessions} 次才計算）`),
     mk('speak', '口說', ratioOf(sp), `最近 ${Math.min(sp.length, PROMO.recent)} 次（至少 ${PROMO.minSessions} 次才計算）`),
-    mk('grammar', '文法與搭配詞', ratioOf(gr), `最近 ${Math.min(gr.length, PROMO.recent)} 次（至少 ${PROMO.minSessions} 次才計算）`),
+    mk('grammar', '文法、搭配詞與詞彙練習', ratioOf(gr), `最近 ${Math.min(gr.length, PROMO.recent)} 次（至少 ${PROMO.minSessions} 次才計算）`),
   ];
 
   const days = activeDaysSince(getLevelSince());

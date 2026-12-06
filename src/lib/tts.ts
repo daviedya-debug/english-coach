@@ -65,6 +65,28 @@ export function sentencesOf(text: string): string[] {
   return (text.match(/[^.!?\n]+[.!?]*["”')]*/g) ?? []).map((s) => s.trim()).filter((s) => /[A-Za-z]/.test(s));
 }
 
+/** Speak one text and resolve when it ends (or is cancelled). lang "zh-TW" uses a Chinese voice. */
+export function speakOnce(text: string, rate = 0.9, lang: 'en-US' | 'zh-TW' = 'en-US'): Promise<void> {
+  return new Promise((resolve) => {
+    if (!ttsSupported() || !text.trim()) return resolve();
+    const u = lang === 'en-US' ? utter(text, rate) : new SpeechSynthesisUtterance(text);
+    if (lang !== 'en-US') {
+      u.lang = lang;
+      u.rate = Math.min(1, rate + 0.1);
+      const zh = window.speechSynthesis.getVoices().find((v) => v.lang.replace('_', '-').toLowerCase() === 'zh-tw') ?? window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith('zh'));
+      if (zh) u.voice = zh;
+    }
+    u.onend = () => resolve();
+    u.onerror = () => resolve();
+    window.speechSynthesis.speak(u);
+  });
+}
+
+/** Cancel whatever is being spoken without bumping the queue id (used by the commute player). */
+export function cancelSpeech(): void {
+  if (ttsSupported()) window.speechSynthesis.cancel();
+}
+
 // ---- two speakers for dialogues
 let pair: [SpeechSynthesisVoice | null, SpeechSynthesisVoice | null] | null = null;
 function pickPair(): [SpeechSynthesisVoice | null, SpeechSynthesisVoice | null] {

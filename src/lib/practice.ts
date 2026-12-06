@@ -352,7 +352,7 @@ export async function judgeRoleLine(
 }
 
 // ------------------------------------------------------------------ speaking tasks (TOEIC Speaking style)
-export type TaskKind = 'respond' | 'solve';
+export type TaskKind = 'respond' | 'solve' | 'retell';
 
 export const TASK_KINDS: { id: TaskKind; icon: string; zh: string; en: string; desc: string }[] = [
   { id: 'respond', icon: '💬', zh: '回答問題', en: 'Respond to a question', desc: '聽一個生活或工作問題，準備 15 秒，回答 30 秒' },
@@ -363,7 +363,8 @@ export interface SpeakTask {
   id: string;
   kind: TaskKind;
   level: Level;
-  prompt: string; // spoken (and shown after listening)
+  prompt: string; // what the judge sees as the task
+  audioText?: string; // when set, this is what is played and shown instead of prompt (used by retell)
   promptZh: string;
   prepSec: number;
   speakSec: number;

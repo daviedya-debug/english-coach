@@ -75,7 +75,7 @@ export function streak(): number {
   const all = loadDaily();
   const active = (d: string) => {
     const s = all[d];
-    return !!s && s.reviewed + s.newLearned + (s.reading ?? 0) + (s.speaking ?? 0) + (s.grammar ?? 0) + (s.conv ?? 0) > 0;
+    return !!s && s.reviewed + s.newLearned + (s.reading ?? 0) + (s.speaking ?? 0) + (s.grammar ?? 0) + (s.conv ?? 0) + (s.drill ?? 0) > 0;
   };
   let cursor = today();
   if (!active(cursor)) cursor = addDays(cursor, -1);

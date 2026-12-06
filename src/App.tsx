@@ -6,7 +6,7 @@ import Placement from './pages/Placement';
 import Reading from './pages/Reading';
 import Speak from './pages/Speak';
 import Today, { type Goto } from './pages/Today';
-import Vocab from './pages/Vocab';
+import WordsHub, { type WordsSeg } from './pages/WordsHub';
 import { emitDirty, loadSettings, saveSettings, setLevelSince, touchPrefsAt } from './lib/storage';
 import { syncConfigured, syncNow } from './lib/sync';
 import { stopSpeaking } from './lib/tts';
@@ -38,6 +38,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('today');
   const [sub, setSub] = useState<MoreSub>('menu');
   const [placing, setPlacing] = useState(false);
+  const [wordsSeg, setWordsSeg] = useState<WordsSeg>('cards');
   const [examTarget, setExamTarget] = useState<Level | null>(null);
 
   const update = (s: S) => {
@@ -104,6 +105,9 @@ export default function App() {
     if (t === 'grammar' || t === 'settings') {
       setSub(t);
       setTab('more');
+    } else if (t === 'drills') {
+      setWordsSeg('drills');
+      setTab('words');
     } else {
       setTab(t);
     }
@@ -147,7 +151,7 @@ export default function App() {
                   if (syncConfigured(settings) && syncStatus.state !== 'ok' && !confirm('尚未成功同步。如果雲端已有你的等級，現在分級會蓋掉它。\n建議先到 更多→設定→雲端同步 按「立即同步」。仍要分級嗎？\nNot synced yet. Placing now may overwrite the level in the cloud. Continue?')) return;
                   setPlacing(true);
                 }} onStartExam={(lv) => setExamTarget(lv)} onChangeLevel={(lv) => update({ ...settings, level: lv })} goto={go} />}
-            {tab === 'words' && <Vocab settings={settings} onGoSettings={goSettings} />}
+            {tab === 'words' && <WordsHub settings={settings} seg={wordsSeg} setSeg={setWordsSeg} onGoSettings={goSettings} />}
             {tab === 'reading' && <Reading settings={settings} onGoSettings={goSettings} />}
             {tab === 'conv' && <Conversation settings={settings} onGoSettings={goSettings} />}
             {tab === 'speak' && <Speak settings={settings} onGoSettings={goSettings} />}

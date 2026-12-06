@@ -18,6 +18,7 @@ interface Props {
 
 export default function SpeakTaskRunner({ task, settings, onDone, onJudged, onExit, doneLabel }: Props) {
   const level = settings.level!;
+  const spoken = task.audioText ?? task.prompt;
   const [phase, setPhase] = useState<'listen' | 'prep' | 'answer'>('listen');
   const [left, setLeft] = useState(task.prepSec);
   const [showText, setShowText] = useState(false);
@@ -28,12 +29,12 @@ export default function SpeakTaskRunner({ task, settings, onDone, onJudged, onEx
   const timer = useRef<number | null>(null);
 
   useEffect(() => {
-    speak(task.prompt, Math.min(1, settings.ttsRate + 0.1));
+    speak(spoken, Math.min(1, settings.ttsRate + 0.1));
     return () => {
       stopSpeaking();
       if (timer.current !== null) window.clearInterval(timer.current);
     };
-  }, [task.prompt, settings.ttsRate]);
+  }, [spoken, settings.ttsRate]);
 
   const startPrep = () => {
     stopSpeaking();
@@ -97,7 +98,7 @@ export default function SpeakTaskRunner({ task, settings, onDone, onJudged, onEx
   return (
     <div className="card stack">
       <div className="row between">
-        <strong>{task.kind === 'respond' ? '💬 回答問題' : '🛠️ 提出解決方案'}</strong>
+        <strong>{task.kind === 'respond' ? '💬 回答問題' : task.kind === 'retell' ? '🔁 聽後複述' : '🛠️ 提出解決方案'}</strong>
         <button className="link" onClick={onExit}>
           離開 / Quit
         </button>
@@ -105,7 +106,7 @@ export default function SpeakTaskRunner({ task, settings, onDone, onJudged, onEx
 
       {phase === 'listen' && (
         <>
-          <button className="primary" onClick={() => speak(task.prompt, Math.min(1, settings.ttsRate + 0.1))}>
+          <button className="primary" onClick={() => speak(spoken, Math.min(1, settings.ttsRate + 0.1))}>
             🔊 播放題目 / Play the prompt
           </button>
           <button className="link" onClick={() => setShowText((v) => !v)}>
@@ -113,7 +114,7 @@ export default function SpeakTaskRunner({ task, settings, onDone, onJudged, onEx
           </button>
           {showText && (
             <div className="stack">
-              <div className="pre">{task.prompt}</div>
+              <div className="pre">{spoken}</div>
               <div className="muted small">{task.promptZh}</div>
             </div>
           )}
@@ -129,7 +130,7 @@ export default function SpeakTaskRunner({ task, settings, onDone, onJudged, onEx
       {phase === 'prep' && (
         <div className="stack center">
           <div className="big">⏱️ {left}s</div>
-          <div className="pre">{showText ? task.prompt : '（題目文字已隱藏，可按下方查看）'}</div>
+          <div className="pre">{showText ? spoken : '（題目文字已隱藏，可按下方查看）'}</div>
           <button className="link" onClick={() => setShowText((v) => !v)}>
             {showText ? '🙈 隱藏文字' : '👀 顯示文字'}
           </button>
@@ -146,7 +147,7 @@ export default function SpeakTaskRunner({ task, settings, onDone, onJudged, onEx
 
       {phase === 'answer' && (
         <div className="stack">
-          <div className="muted small pre">{showText ? task.prompt : ''}</div>
+          <div className="muted small pre">{showText ? spoken : ''}</div>
           <MicButton voice={voice} disabled={busy} hint={`說出你的回答，約 ${task.speakSec} 秒 / Speak your answer, about ${task.speakSec}s`} />
           <form
             className="composer"

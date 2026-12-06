@@ -65,5 +65,6 @@ export interface DailyStat {
   reading?: number;
   speaking?: number;
   grammar?: number;
+  drill?: number; // practice-center sets finished
   conv?: number; // conversation practice sets finished (listening / role play / speaking tasks / collocations)
 }
