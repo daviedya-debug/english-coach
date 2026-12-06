@@ -3,14 +3,17 @@ import { hasKey } from '../lib/ai';
 import { loadMistakes } from '../lib/mistakes';
 import { isDue } from '../lib/srs';
 import { getAllCards, loadDaily, streak, today, todayStat } from '../lib/storage';
-import { LEVEL_LABEL, type Settings } from '../types';
+import { computeProgress, PROMO, type Progress } from '../lib/promotion';
+import { LEVEL_LABEL, type Level, type Settings } from '../types';
 
-export type Goto = 'words' | 'reading' | 'speak' | 'grammar' | 'settings';
+export type Goto = 'words' | 'reading' | 'conv' | 'speak' | 'grammar' | 'settings';
 
 interface Props {
   settings: Settings;
   onStartPlacement: () => void;
   goto: (t: Goto) => void;
+  onStartExam: (target: Level) => void;
+  onChangeLevel: (level: Level) => void;
 }
 
 function lastDays(n: number): string[] {
@@ -23,9 +26,10 @@ function lastDays(n: number): string[] {
   return out;
 }
 
-export default function Today({ settings, onStartPlacement, goto }: Props) {
+export default function Today({ settings, onStartPlacement, goto, onStartExam, onChangeLevel }: Props) {
   const [due, setDue] = useState(0);
   const [total, setTotal] = useState(0);
+  const [progress, setProgress] = useState<Progress | null>(null);
   const stat = todayStat();
   const days = streak();
   const daily = loadDaily();
@@ -37,7 +41,8 @@ export default function Today({ settings, onStartPlacement, goto }: Props) {
       setTotal(cards.filter((c) => !c.known).length);
       setDue(cards.filter((c) => !c.known && isDue(c.fsrs, now)).length);
     });
-  }, []);
+    void computeProgress(settings).then(setProgress);
+  }, [settings]);
 
   if (!settings.level) {
     return (
@@ -67,13 +72,14 @@ export default function Today({ settings, onStartPlacement, goto }: Props) {
     { icon: '🗂️', label: '單字 Vocabulary', detail: `${due} 張待複習 · 新字還有 ${newLeft} 個`, done: vocabDone, go: 'words' },
     { icon: '📖', label: '閱讀與聽力 Reading', detail: '1 篇短文 + 理解題', done: (stat.reading ?? 0) >= 1, go: 'reading' },
     { icon: '🎤', label: '口說 Speaking', detail: '對話或跟讀 5 次以上', done: (stat.speaking ?? 0) >= 5, go: 'speak' },
+    { icon: '💼', label: '會話 Conversation', detail: '1 組聽力、對話、回答題或搭配詞', done: (stat.conv ?? 0) >= 1, go: 'conv' },
     { icon: '🧩', label: '文法 Grammar', detail: '1 組 5 題', done: (stat.grammar ?? 0) >= 1, go: 'grammar' },
   ];
   const doneCount = items.filter((i) => i.done).length;
 
   const week = lastDays(7).map((d) => {
     const s = daily[d];
-    const n = s ? s.reviewed + s.newLearned + (s.reading ?? 0) * 5 + (s.speaking ?? 0) + (s.grammar ?? 0) * 5 : 0;
+    const n = s ? s.reviewed + s.newLearned + (s.reading ?? 0) * 5 + (s.speaking ?? 0) + (s.grammar ?? 0) * 5 + (s.conv ?? 0) * 5 : 0;
     return { d, n };
   });
   const max = Math.max(1, ...week.map((w) => w.n));
@@ -116,6 +122,8 @@ export default function Today({ settings, onStartPlacement, goto }: Props) {
         </p>
       </div>
 
+      <LevelUpCard progress={progress} onStartExam={onStartExam} onChangeLevel={onChangeLevel} />
+
       <div className="card stack">
         <h3>最近 7 天 / Last 7 days</h3>
         <div className="bars">
@@ -127,6 +135,83 @@ export default function Today({ settings, onStartPlacement, goto }: Props) {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+function LevelUpCard({
+  progress,
+  onStartExam,
+  onChangeLevel,
+}: {
+  progress: Progress | null;
+  onStartExam: (t: Level) => void;
+  onChangeLevel: (l: Level) => void;
+}) {
+  if (!progress) return null;
+  const { next, metrics, days, daysOk, eligible, lowSignal, prev } = progress;
+  if (!next) {
+    return (
+      <div className="card stack">
+        <h3>升級進度 / Progress</h3>
+        <p>你已經在最高等級，繼續保持！ / You are at the top level.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="card stack">
+      <div className="row between">
+        <h3>升級進度 → {LEVEL_LABEL[next]}</h3>
+        <span className="muted small">達標 {Math.round(PROMO.need * 100)}%</span>
+      </div>
+      {metrics.map((m) => (
+        <div key={m.key} className="stack">
+          <div className="row between small">
+            <span>
+              {m.ok ? '✅' : '▫️'} {m.label}
+            </span>
+            <span>{m.value === null ? '資料不足' : `${Math.round(m.value * 100)}%`}</span>
+          </div>
+          <progress value={m.value === null ? 0 : Math.min(1, m.value / PROMO.need)} max={1} />
+          <span className="muted small">{m.detail}</span>
+        </div>
+      ))}
+      <div className="row between small">
+        <span>
+          {daysOk ? '✅' : '▫️'} 練習天數
+        </span>
+        <span>
+          {days} / {PROMO.days} 天
+        </span>
+      </div>
+      {eligible ? (
+        <button className="primary" onClick={() => onStartExam(next)}>
+          🎓 你已達標，挑戰升級考！ / Take the level-up exam
+        </button>
+      ) : (
+        <button
+          onClick={() => {
+            if (confirm('還沒全部達標。要提前挑戰升級考嗎？（約 17 題，會用到 AI 額度）\nNot ready yet. Take the exam early?')) onStartExam(next);
+          }}
+        >
+          提前挑戰（未達標）/ Try early
+        </button>
+      )}
+      <p className="muted small">
+        升級考約 17 題：聽力、閱讀、文法、搭配詞各一段，加 1 題口說，答對 {Math.round(PROMO.examNeed * 100)}% 才升級。
+      </p>
+      {lowSignal && prev && (
+        <div className="notice stack">
+          <span>最近的正確率偏低，這個等級可能有點難。要不要先回到 {LEVEL_LABEL[prev]} 打穩基礎？不改也可以。</span>
+          <button
+            onClick={() => {
+              if (confirm(`確定改回 ${LEVEL_LABEL[prev]} 嗎？\nMove back to ${LEVEL_LABEL[prev]}?`)) onChangeLevel(prev);
+            }}
+          >
+            改回 {LEVEL_LABEL[prev]}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

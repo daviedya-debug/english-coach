@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Question } from '../lib/mistakes';
 
 interface Props {
@@ -7,10 +7,12 @@ interface Props {
   onFinish: (correctCount: number) => void;
   onExit: () => void;
   doneLabel: string;
+  /** Optional block shown above each question (e.g. an audio player). */
+  renderTop?: (index: number) => ReactNode;
 }
 
 /** One question at a time, Traditional Chinese explanation first, then English. */
-export default function QuizRunner({ questions, onAnswer, onFinish, onExit, doneLabel }: Props) {
+export default function QuizRunner({ questions, onAnswer, onFinish, onExit, doneLabel, renderTop }: Props) {
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [correct, setCorrect] = useState(0);
@@ -62,6 +64,7 @@ export default function QuizRunner({ questions, onAnswer, onFinish, onExit, done
         </button>
       </div>
       <progress value={idx + (answered ? 1 : 0)} max={questions.length} />
+      {renderTop?.(idx)}
       <p className="question">{q.q}</p>
       <div className="stack">
         {q.options.map((o, i) => {

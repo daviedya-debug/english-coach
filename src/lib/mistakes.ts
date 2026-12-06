@@ -11,7 +11,7 @@ export interface Question {
 
 export interface Mistake extends Question {
   id: string;
-  source: 'grammar' | 'reading';
+  source: 'grammar' | 'reading' | 'listening' | 'collocation';
   level: Level;
   yourAnswer: number;
   createdAt: string;

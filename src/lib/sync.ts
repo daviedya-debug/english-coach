@@ -1,14 +1,18 @@
 import type { Settings, WordCard } from '../types';
 import { loadPassages } from './content';
+import { loadColSets, loadListens } from './practice';
+import { loadScores } from './scores';
 import { loadMistakes } from './mistakes';
 import {
   getAllCards,
+  getLevelSince,
   getPrefsAt,
   loadDaily,
   loadJson,
   putCardsRaw,
   reviveCard,
   saveJson,
+  setLevelSince,
   setSuppressDirty,
   touchPrefsAt,
 } from './storage';
@@ -141,7 +145,10 @@ export async function readLocal(s: Settings): Promise<Snapshot> {
     passages: loadPassages(),
     mistakes: loadMistakes(),
     lookups: loadJson('ec.lookups', {}),
-    prefs: { level: s.level, newPerDay: s.newPerDay, reviewLimit: s.reviewLimit },
+    listens: loadListens(),
+    colsets: loadColSets(),
+    scores: loadScores(),
+    prefs: { level: s.level, newPerDay: s.newPerDay, reviewLimit: s.reviewLimit, levelSince: getLevelSince() },
     prefsAt: getPrefsAt(),
   };
 }
@@ -155,6 +162,10 @@ async function applyMerged(merged: Snapshot, local: Snapshot, s: Settings): Prom
     if (canonical(merged.passages) !== canonical(local.passages)) saveJson('ec.passages', merged.passages);
     if (canonical(merged.mistakes) !== canonical(local.mistakes)) saveJson('ec.mistakes', merged.mistakes);
     if (canonical(merged.lookups) !== canonical(local.lookups)) saveJson('ec.lookups', merged.lookups);
+    if (canonical(merged.listens) !== canonical(local.listens)) saveJson('ec.listens', merged.listens ?? []);
+    if (canonical(merged.colsets) !== canonical(local.colsets)) saveJson('ec.colsets', merged.colsets ?? []);
+    if (canonical(merged.scores) !== canonical(local.scores)) saveJson('ec.scores', merged.scores ?? []);
+    if (merged.prefs.levelSince && merged.prefs.levelSince !== local.prefs.levelSince) setLevelSince(merged.prefs.levelSince);
     let settings: Settings | null = null;
     if (canonical(merged.prefs) !== canonical(local.prefs)) {
       settings = { ...s, level: merged.prefs.level, newPerDay: merged.prefs.newPerDay, reviewLimit: merged.prefs.reviewLimit };

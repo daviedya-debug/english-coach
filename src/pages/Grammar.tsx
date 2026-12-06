@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { hasKey } from '../lib/ai';
 import { generateGrammar, GRAMMAR_TOPICS, type GrammarTopic } from '../lib/content';
 import { addMistake, type Question } from '../lib/mistakes';
+import { recordScore } from '../lib/scores';
 import { bumpDaily } from '../lib/storage';
 import { LEVEL_LABEL, type Settings } from '../types';
 import QuizRunner from '../components/QuizRunner';
@@ -54,7 +55,10 @@ export default function Grammar({ settings, onGoSettings }: Props) {
         onAnswer={(q, picked, correct) => {
           if (!correct) addMistake(q, picked, 'grammar', level);
         }}
-        onFinish={() => bumpDaily('grammar')}
+        onFinish={(n) => {
+          bumpDaily('grammar');
+          recordScore('grammar', level, n, questions.length);
+        }}
         onExit={() => setQuestions(null)}
         doneLabel="再練一組 / Another set"
       />

@@ -1,11 +1,14 @@
 import type { DailyStat, Level, WordCard } from '../types';
 import type { Lookup, Passage } from './content';
 import type { Mistake } from './mistakes';
+import type { ColSet, ListenSet } from './practice';
+import type { ScoreEntry } from './scores';
 
 export interface Prefs {
   level: Level | null;
   newPerDay: number;
   reviewLimit: number;
+  levelSince?: string; // day the current level started (level-up check)
 }
 
 /** Everything that is kept in the cloud file progress.json. */
@@ -17,6 +20,9 @@ export interface Snapshot {
   passages: Passage[];
   mistakes: Mistake[];
   lookups: Record<string, Lookup>;
+  listens?: ListenSet[];
+  colsets?: ColSet[];
+  scores?: ScoreEntry[];
   prefs: Prefs;
   prefsAt: string;
 }
@@ -30,6 +36,9 @@ export function emptySnapshot(): Snapshot {
     passages: [],
     mistakes: [],
     lookups: {},
+    listens: [],
+    colsets: [],
+    scores: [],
     prefs: { level: null, newPerDay: 8, reviewLimit: 30 },
     prefsAt: '1970-01-01T00:00:00.000Z',
   };
@@ -72,6 +81,7 @@ export function mergeSnapshots(local: Snapshot, remote: Snapshot): Snapshot {
       ...(a?.reading || b?.reading ? { reading: m(a?.reading, b?.reading) } : {}),
       ...(a?.speaking || b?.speaking ? { speaking: m(a?.speaking, b?.speaking) } : {}),
       ...(a?.grammar || b?.grammar ? { grammar: m(a?.grammar, b?.grammar) } : {}),
+      ...(a?.conv || b?.conv ? { conv: m(a?.conv, b?.conv) } : {}),
     };
   }
 
@@ -91,6 +101,21 @@ export function mergeSnapshots(local: Snapshot, remote: Snapshot): Snapshot {
 
   const lookups = { ...remote.lookups, ...local.lookups };
 
+  // listening sets and collocation sets: union by id (a copy with a score beats one without); practice scores: union by id
+  const unionSets = <T extends { id: string; createdAt: string; score?: number }>(a: T[] = [], b: T[] = [], limit = 40): T[] => {
+    const m = new Map<string, T>();
+    for (const x of [...b, ...a]) {
+      const cur = m.get(x.id);
+      if (!cur || (cur.score === undefined && x.score !== undefined)) m.set(x.id, x);
+    }
+    return [...m.values()].sort((p, q) => q.createdAt.localeCompare(p.createdAt)).slice(0, limit);
+  };
+  const listens = unionSets(local.listens, remote.listens);
+  const colsets = unionSets(local.colsets, remote.colsets);
+  const sm = new Map<string, ScoreEntry>();
+  for (const e of [...(remote.scores ?? []), ...(local.scores ?? [])]) sm.set(e.id, e);
+  const scores = [...sm.values()].sort((p, q) => q.ts.localeCompare(p.ts)).slice(0, 300);
+
   // newer change wins; on an exact tie prefer the side that already has a level chosen
   const lt = time(local.prefsAt);
   const rt = time(remote.prefsAt);
@@ -109,6 +134,9 @@ export function mergeSnapshots(local: Snapshot, remote: Snapshot): Snapshot {
     passages,
     mistakes,
     lookups: sortedKeys(lookups),
+    listens,
+    colsets,
+    scores,
     prefs: localWins ? local.prefs : remote.prefs,
     prefsAt: localWins ? local.prefsAt : remote.prefsAt,
   };

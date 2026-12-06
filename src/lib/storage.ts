@@ -75,7 +75,7 @@ export function streak(): number {
   const all = loadDaily();
   const active = (d: string) => {
     const s = all[d];
-    return !!s && s.reviewed + s.newLearned + (s.reading ?? 0) + (s.speaking ?? 0) + (s.grammar ?? 0) > 0;
+    return !!s && s.reviewed + s.newLearned + (s.reading ?? 0) + (s.speaking ?? 0) + (s.grammar ?? 0) + (s.conv ?? 0) > 0;
   };
   let cursor = today();
   if (!active(cursor)) cursor = addDays(cursor, -1);
@@ -107,7 +107,7 @@ export function saveJson(key: string, value: unknown): void {
 }
 
 /** Extra localStorage keys that are part of a backup. */
-export const BACKUP_KEYS = ['ec.passages', 'ec.mistakes', 'ec.lookups'];
+export const BACKUP_KEYS = ['ec.passages', 'ec.mistakes', 'ec.lookups', 'ec.listens', 'ec.colsets', 'ec.scores', 'ec.levelSince'];
 
 // ---------- usage (AI calls) ----------
 const USAGE_KEY = 'ec.usage';
@@ -177,6 +177,17 @@ const PREFS_AT_KEY = 'ec.prefsAt';
 export const getPrefsAt = (): string => localStorage.getItem(PREFS_AT_KEY) ?? '1970-01-01T00:00:00.000Z';
 export function touchPrefsAt(at = new Date().toISOString()): void {
   localStorage.setItem(PREFS_AT_KEY, at);
+}
+
+/** The day the current level started (used by the level-up check). Falls back to the first day with activity. */
+export function getLevelSince(): string {
+  const v = loadJson<string | null>('ec.levelSince', null);
+  if (v) return v;
+  const days = Object.keys(loadDaily()).sort();
+  return days[0] ?? today();
+}
+export function setLevelSince(date = today()): void {
+  saveJson('ec.levelSince', date);
 }
 
 export async function clearCards(): Promise<void> {

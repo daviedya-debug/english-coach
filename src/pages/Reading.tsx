@@ -12,6 +12,7 @@ import {
 } from '../lib/content';
 import { analyzeText } from '../lib/levelcheck';
 import { addMistake } from '../lib/mistakes';
+import { recordScore } from '../lib/scores';
 import { bumpDaily } from '../lib/storage';
 import { sentencesOf, speak, speakQueue, stopSpeaking } from '../lib/tts';
 import { LEVEL_LABEL, type Settings } from '../types';
@@ -191,6 +192,7 @@ function PassageView({ passage, settings, onBack }: { passage: Passage; settings
     });
     savePassage({ ...passage, score });
     bumpDaily('reading');
+    recordScore('read', passage.level, score, passage.questions.length);
     setSubmitted(true);
     setRevealed(true);
   };

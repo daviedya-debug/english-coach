@@ -1,4 +1,4 @@
-import type { Settings, WordCard } from '../types';
+import type { Level, Settings, WordCard } from '../types';
 import { levelOfWord } from './levelcheck';
 import { newFsrsCard } from './srs';
 import { getCard, putCard, today } from './storage';
@@ -28,5 +28,19 @@ export async function addWordCard(
     fsrs: newFsrsCard(),
   };
   await putCard(card);
+  return 'added';
+}
+
+/** Save a collocation (e.g. "make a decision") as a review card; it is scheduled like a word. */
+export async function addCollocationCard(
+  phrase: string,
+  zh: string,
+  level: Level,
+  example?: string,
+  exampleZh?: string,
+): Promise<'added' | 'exists'> {
+  const id = `col:${phrase.trim().toLowerCase()}`;
+  if (await getCard(id)) return 'exists';
+  await putCard({ id, word: phrase.trim(), pos: 'collocation', level, zh, example, exampleZh, addedOn: today(), fsrs: newFsrsCard() });
   return 'added';
 }

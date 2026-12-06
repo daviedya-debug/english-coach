@@ -65,9 +65,59 @@ export function sentencesOf(text: string): string[] {
   return (text.match(/[^.!?\n]+[.!?]*["”')]*/g) ?? []).map((s) => s.trim()).filter((s) => /[A-Za-z]/.test(s));
 }
 
+// ---- two speakers for dialogues
+let pair: [SpeechSynthesisVoice | null, SpeechSynthesisVoice | null] | null = null;
+function pickPair(): [SpeechSynthesisVoice | null, SpeechSynthesisVoice | null] {
+  if (pair) return pair;
+  const first = pickVoice();
+  if (!first) return [null, null];
+  const voices = window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('en') && v.name !== first.name);
+  const male = /male|david|mark|guy|daniel|james|george|ryan|brian|alex|fred|thomas/i;
+  const firstIsMale = male.test(first.name) && !/female/i.test(first.name);
+  const other = voices.find((v) => male.test(v.name) !== firstIsMale) ?? voices.find((v) => v.lang === first.lang) ?? voices[0] ?? null;
+  pair = [first, other];
+  return pair;
+}
+
+/** Read dialogue lines one by one; speaker A and B get different voices (or different pitch when only one voice exists). */
+export function speakRoles(
+  items: { speaker: 'A' | 'B'; text: string }[],
+  rate: number,
+  onIndex?: (i: number) => void,
+  onEnd?: () => void,
+): void {
+  if (!ttsSupported()) return;
+  stopSpeaking();
+  const id = runId;
+  const [v1, v2] = pickPair();
+  let i = 0;
+  const next = () => {
+    if (id !== runId) return;
+    if (i >= items.length) {
+      onEnd?.();
+      return;
+    }
+    onIndex?.(i);
+    const it = items[i++];
+    const u = utter(it.text, rate);
+    if (it.speaker === 'B') {
+      if (v2) u.voice = v2;
+      else u.pitch = 0.75;
+    } else {
+      if (v1) u.voice = v1;
+      if (!v2) u.pitch = 1.15;
+    }
+    u.onend = next;
+    u.onerror = next;
+    window.speechSynthesis.speak(u);
+  };
+  next();
+}
+
 // Voices load asynchronously in some browsers.
 if (ttsSupported()) {
   window.speechSynthesis.onvoiceschanged = () => {
     cachedVoice = null;
+    pair = null;
   };
 }

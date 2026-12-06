@@ -137,3 +137,8 @@ textarea { font: inherit; padding: 10px; border: 1px solid var(--line); border-r
 .chat { height: auto; min-height: 100%; }
 .chat .messages { overflow: visible; }
 .dock { position: sticky; bottom: 0; background: var(--bg); padding: 6px 0 8px; border-top: 1px solid var(--line); }
+
+/* conversation practice */
+.pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.seg { flex-wrap: wrap; }
+.seg button { white-space: nowrap; padding-left: 8px; padding-right: 8px; font-size: 15px; }

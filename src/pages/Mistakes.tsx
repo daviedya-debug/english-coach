@@ -2,6 +2,13 @@ import { useState } from 'react';
 import QuizRunner from '../components/QuizRunner';
 import { loadMistakes, removeMistake, resolveMistake, type Mistake } from '../lib/mistakes';
 
+const SOURCE_LABEL: Record<Mistake['source'], string> = {
+  grammar: '文法 Grammar',
+  reading: '閱讀 Reading',
+  listening: '聽力 Listening',
+  collocation: '搭配詞 Collocation',
+};
+
 export default function Mistakes() {
   const [list, setList] = useState<Mistake[]>(() => loadMistakes());
   const [retry, setRetry] = useState<Mistake[] | null>(null);
@@ -44,7 +51,7 @@ export default function Mistakes() {
       {list.map((m) => (
         <div key={m.id} className="card stack">
           <div className="row between small muted">
-            <span>{m.source === 'grammar' ? '文法 Grammar' : '閱讀 Reading'}</span>
+            <span>{SOURCE_LABEL[m.source]}</span>
             <button
               className="link"
               onClick={() => {

@@ -1,21 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Conversation from './pages/Conversation';
+import Exam from './pages/Exam';
 import More, { type MoreSub } from './pages/More';
 import Placement from './pages/Placement';
 import Reading from './pages/Reading';
 import Speak from './pages/Speak';
 import Today, { type Goto } from './pages/Today';
 import Vocab from './pages/Vocab';
-import { emitDirty, loadSettings, saveSettings, touchPrefsAt } from './lib/storage';
+import { emitDirty, loadSettings, saveSettings, setLevelSince, touchPrefsAt } from './lib/storage';
 import { syncConfigured, syncNow } from './lib/sync';
 import { stopSpeaking } from './lib/tts';
 import type { Level, Settings as S } from './types';
 
-type Tab = 'today' | 'words' | 'reading' | 'speak' | 'more';
+type Tab = 'today' | 'words' | 'reading' | 'conv' | 'speak' | 'more';
 
 const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: 'today', icon: '🏠', label: '今日' },
   { id: 'words', icon: '🗂️', label: '單字' },
   { id: 'reading', icon: '📖', label: '閱讀' },
+  { id: 'conv', icon: '💼', label: '會話' },
   { id: 'speak', icon: '🎤', label: '口說' },
   { id: 'more', icon: '☰', label: '更多' },
 ];
@@ -35,11 +38,13 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('today');
   const [sub, setSub] = useState<MoreSub>('menu');
   const [placing, setPlacing] = useState(false);
+  const [examTarget, setExamTarget] = useState<Level | null>(null);
 
   const update = (s: S) => {
     const prev = settingsRef.current;
     if (prev.level !== s.level || prev.newPerDay !== s.newPerDay || prev.reviewLimit !== s.reviewLimit) {
       touchPrefsAt(); // level / daily goals are synced: remember when they changed
+      if (prev.level !== s.level) setLevelSince(); // the level-up check counts days from here
       emitDirty();
     }
     setSettings(s);
@@ -120,16 +125,31 @@ export default function App() {
       </header>
 
       <main className="content">
-        {placing ? (
+        {examTarget ? (
+          <Exam
+            settings={settings}
+            target={examTarget}
+            onPass={(lv) => {
+              update({ ...settings, level: lv });
+              setExamTarget(null);
+              setTab('today');
+            }}
+            onExit={() => {
+              stopSpeaking();
+              setExamTarget(null);
+            }}
+          />
+        ) : placing ? (
           <Placement onFinish={finishPlacement} onCancel={() => setPlacing(false)} />
         ) : (
           <>
             {tab === 'today' && <Today settings={settings} onStartPlacement={() => {
                   if (syncConfigured(settings) && syncStatus.state !== 'ok' && !confirm('尚未成功同步。如果雲端已有你的等級，現在分級會蓋掉它。\n建議先到 更多→設定→雲端同步 按「立即同步」。仍要分級嗎？\nNot synced yet. Placing now may overwrite the level in the cloud. Continue?')) return;
                   setPlacing(true);
-                }} goto={go} />}
+                }} onStartExam={(lv) => setExamTarget(lv)} onChangeLevel={(lv) => update({ ...settings, level: lv })} goto={go} />}
             {tab === 'words' && <Vocab settings={settings} onGoSettings={goSettings} />}
             {tab === 'reading' && <Reading settings={settings} onGoSettings={goSettings} />}
+            {tab === 'conv' && <Conversation settings={settings} onGoSettings={goSettings} />}
             {tab === 'speak' && <Speak settings={settings} onGoSettings={goSettings} />}
             {tab === 'more' && (
               <More
@@ -146,7 +166,7 @@ export default function App() {
         )}
       </main>
 
-      {!placing && (
+      {!placing && !examTarget && (
         <nav className="tabs">
           {TABS.map((t) => (
             <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => openTab(t.id)}>
