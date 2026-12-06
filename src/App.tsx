@@ -124,7 +124,10 @@ export default function App() {
           <Placement onFinish={finishPlacement} onCancel={() => setPlacing(false)} />
         ) : (
           <>
-            {tab === 'today' && <Today settings={settings} onStartPlacement={() => setPlacing(true)} goto={go} />}
+            {tab === 'today' && <Today settings={settings} onStartPlacement={() => {
+                  if (syncConfigured(settings) && syncStatus.state !== 'ok' && !confirm('尚未成功同步。如果雲端已有你的等級，現在分級會蓋掉它。\n建議先到 更多→設定→雲端同步 按「立即同步」。仍要分級嗎？\nNot synced yet. Placing now may overwrite the level in the cloud. Continue?')) return;
+                  setPlacing(true);
+                }} goto={go} />}
             {tab === 'words' && <Vocab settings={settings} onGoSettings={goSettings} />}
             {tab === 'reading' && <Reading settings={settings} onGoSettings={goSettings} />}
             {tab === 'speak' && <Speak settings={settings} onGoSettings={goSettings} />}

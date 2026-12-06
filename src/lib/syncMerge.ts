@@ -94,7 +94,13 @@ export function mergeSnapshots(local: Snapshot, remote: Snapshot): Snapshot {
   // newer change wins; on an exact tie prefer the side that already has a level chosen
   const lt = time(local.prefsAt);
   const rt = time(remote.prefsAt);
-  const localWins = lt > rt || (lt === rt && (local.prefs.level !== null || remote.prefs.level === null));
+  // Safety: a side that has no level yet (new device) must never replace one that has a level
+  const localWins =
+    local.prefs.level === null && remote.prefs.level !== null
+      ? false
+      : remote.prefs.level === null && local.prefs.level !== null
+        ? true
+        : lt > rt || (lt === rt && local.prefs.level !== null);
   return {
     version: 1,
     updatedAt: new Date().toISOString(),
