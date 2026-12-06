@@ -1,0 +1,52 @@
+# English Coach 英文教練 (P1 + P2)
+
+個人英文學習 PWA：電腦、手機都能用，資料存在自己的裝置，不需要伺服器。
+
+## 功能
+- **單字**：CEFR-J 分級詞表（約 8,600 字）＋ FSRS 間隔複習；AI 補中文釋義與例句，存在裝置上
+- **閱讀與聽力**：依等級與主題由 AI 寫短文＋4 題理解題；用 CEFR 詞表自動檢查有沒有太難的字（太難會自動請 AI 簡化一次）；點任何字查意思並加入單字卡；可「只聽不看」做聽力練習、調整朗讀速度
+- **口說**
+  - 語音對話：按麥克風，用英文、中文或中英夾雜說都可以。AI 直接聽音檔，告訴你「可以這樣說」、文法錯誤、不會的字（可一鍵加入單字卡），再用英文回應你
+  - 跟讀：聽一句、自己說，AI 給 1 到 5 顆星與發音提示（AI 估計，僅供參考）
+- **文法練習**：依等級與文法重點出 5 題，中文解說在前、英文在後
+- **錯題本**：閱讀與文法答錯自動收進來，重測連續答對 2 次就移除
+- **寫作批改**（選配）
+- **今日計畫**（約 15 到 30 分鐘）、連續天數、最近 7 天統計、匯出／匯入備份
+- AI 可切換 Gemini（有免費額度）或 OpenAI（需另外儲值）。語音「AI 直接聽」只支援 Gemini；用 OpenAI 時改用瀏覽器語音辨識（一次只能一種語言）
+
+## 語音注意事項
+- 麥克風只能在 **https 網址或 localhost** 使用。手機請用部署後的網址（GitHub Pages），區域網路的 http 網址不能用麥克風。
+- 錄音在瀏覽器內轉成 16 kHz 單聲道 WAV 再送 Gemini，單次最長 60 秒。
+- 沒有金鑰或選「瀏覽器辨識」時，用 Chrome／Edge／Safari 內建辨識，免費但要手動選要辨識中文還是英文。
+
+## 本機執行（Windows 需先安裝 Node.js 20+）
+```
+npm install
+npm run dev        # 開發，手機同 Wi-Fi 可用顯示的網址開啟
+npm run build      # 輸出到 dist/
+```
+
+## 取得免費 Gemini 金鑰
+到 https://aistudio.google.com → Get API key → 貼到 App 的「設定」頁 → 按「測試連線」。
+金鑰只存在該裝置的瀏覽器，換裝置要各貼一次。
+
+## 部署成可在手機使用的網址（二選一，皆免費）
+**GitHub Pages**：把專案推到 GitHub 的 main 分支，Repo → Settings → Pages → Source 選 GitHub Actions，
+`.github/workflows/deploy.yml` 會自動建置並發佈。
+**Cloudflare Pages**：連接 GitHub repo，Build command 填 `npm run build`，Output directory 填 `dist`。
+
+## 安裝到手機／電腦
+- Android Chrome：選單 → 加到主畫面／安裝應用程式
+- iPhone Safari：分享 → 加入主畫面
+- 電腦 Chrome／Edge：網址列右側的安裝圖示
+
+## 換裝置
+設定 → 匯出 → 把檔案傳到另一台 → 設定 → 匯入。
+
+## 尚未做
+- 多裝置自動同步（目前用匯出／匯入搬進度）
+- YouTube 字幕學習（只放在翻譯 App）
+
+## 資料來源
+CEFR-J Vocabulary Profile v1.5（Tono Laboratory, TUFS）與 Octanove Vocabulary Profile C1/C2 v1.0（CC BY-SA 4.0），
+經 Open Language Profiles 取得，原始檔在 `data/raw/`。重新產生詞表：`npm run words`。
