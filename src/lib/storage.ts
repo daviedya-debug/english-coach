@@ -3,6 +3,15 @@ import { DEFAULT_SETTINGS, type DailyStat, type Settings, type WordCard } from '
 
 const cardStore = createStore('english-coach', 'cards');
 
+// ---------- change notifications (used to trigger cloud sync) ----------
+let suppressDirty = false;
+export function setSuppressDirty(v: boolean): void {
+  suppressDirty = v;
+}
+export function emitDirty(): void {
+  if (!suppressDirty) window.dispatchEvent(new Event('ec-dirty'));
+}
+
 // ---------- date helpers ----------
 export function today(): string {
   const d = new Date();
@@ -54,6 +63,7 @@ export function bumpDaily(field: keyof DailyStat, by = 1): void {
   cur[field] = (cur[field] ?? 0) + by;
   all[t] = cur;
   localStorage.setItem(DAILY_KEY, JSON.stringify(all));
+  emitDirty();
 }
 
 export function todayStat(): DailyStat {
@@ -93,6 +103,7 @@ export function saveJson(key: string, value: unknown): void {
   } catch {
     /* storage full: ignore */
   }
+  emitDirty();
 }
 
 /** Extra localStorage keys that are part of a backup. */
@@ -140,8 +151,18 @@ export async function getCard(id: string): Promise<WordCard | undefined> {
   return get<WordCard>(id, cardStore);
 }
 
+/** Save a card and stamp it, so the newest edit wins when devices sync. */
 export async function putCard(card: WordCard): Promise<void> {
-  await set(card.id, card, cardStore);
+  await set(card.id, { ...card, updatedAt: new Date().toISOString() }, cardStore);
+  emitDirty();
+}
+
+/** Save cards exactly as given (used by sync, keeps their original timestamps). */
+export async function putCardsRaw(cards: WordCard[]): Promise<void> {
+  await setMany(
+    cards.map((c) => [c.id, c] as [string, WordCard]),
+    cardStore,
+  );
 }
 
 export async function putCards(cards: WordCard[]): Promise<void> {
@@ -149,6 +170,13 @@ export async function putCards(cards: WordCard[]): Promise<void> {
     cards.map((c) => [c.id, c] as [string, WordCard]),
     cardStore,
   );
+}
+
+// ---------- device preferences that are synced (level and daily goals) ----------
+const PREFS_AT_KEY = 'ec.prefsAt';
+export const getPrefsAt = (): string => localStorage.getItem(PREFS_AT_KEY) ?? '1970-01-01T00:00:00.000Z';
+export function touchPrefsAt(at = new Date().toISOString()): void {
+  localStorage.setItem(PREFS_AT_KEY, at);
 }
 
 export async function clearCards(): Promise<void> {
@@ -170,6 +198,7 @@ interface Backup {
 
 export async function exportBackup(includeKeys: boolean): Promise<string> {
   const settings = loadSettings();
+  settings.syncToken = ''; // the sync token is never exported
   if (!includeKeys) {
     settings.geminiKey = '';
     settings.openaiKey = '';
@@ -188,7 +217,7 @@ export async function exportBackup(includeKeys: boolean): Promise<string> {
 }
 
 /** Dates survive JSON as strings; ts-fsrs needs Date objects back. */
-function reviveCard(c: WordCard): WordCard {
+export function reviveCard(c: WordCard): WordCard {
   const f = c.fsrs as unknown as Record<string, unknown>;
   f.due = new Date(f.due as string);
   if (f.last_review) f.last_review = new Date(f.last_review as string);
@@ -211,6 +240,8 @@ export async function importBackup(text: string): Promise<{ cards: number }> {
     // never wipe API keys on this device with the empty ones from a key-less backup
     if (!incoming.geminiKey) incoming.geminiKey = current.geminiKey;
     if (!incoming.openaiKey) incoming.openaiKey = current.openaiKey;
+    incoming.syncToken = current.syncToken;
+    incoming.syncRepo = incoming.syncRepo || current.syncRepo;
     saveSettings({ ...DEFAULT_SETTINGS, ...incoming });
   }
   return { cards: cards.length };

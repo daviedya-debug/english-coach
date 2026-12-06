@@ -40,11 +40,28 @@ npm run build      # 輸出到 dist/
 - iPhone Safari：分享 → 加入主畫面
 - 電腦 Chrome／Edge：網址列右側的安裝圖示
 
-## 換裝置
-設定 → 匯出 → 把檔案傳到另一台 → 設定 → 匯入。
+## 多裝置雲端同步
+進度存在你自己的**私人** repo（例如 `english-coach-data`）的 `progress.json`，每台裝置各自設定一次：
+
+1. GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token
+2. Repository access 選 **Only select repositories**，只勾資料 repo；Permissions → Repository permissions → **Contents: Read and write**
+3. 複製 token（`github_pat_…`），貼到 App：更多 → 設定 → 雲端同步，並填資料 repo（`owner/name`），按「立即同步」
+
+同步內容：單字進度、每日紀錄、短文、錯題、查字紀錄、等級與每日目標。**不會**同步 API 金鑰與 token。
+時機：開啟 App、學習後約 30 秒、離開／回到 App、網路恢復時。
+
+合併規則：單字卡以較新的修改為準；每日統計取各欄位較大值；短文與錯題取聯集；等級與每日目標以最後修改的為準。
+
+限制：
+- 刪除不會同步（清除進度時可選擇一併刪雲端）
+- 不是即時；兩台離線各自複習同一張卡，只會保留較新的一次
+- token 存在各裝置的瀏覽器儲存空間，請只給單一 repo 的 Contents 權限
+- iOS 不能在背景同步，需開啟 App 才會同步
+
+## 換裝置（離線備份）
+設定 → 匯出 → 把檔案傳到另一台 → 設定 → 匯入（匯出檔不含金鑰與 token）。
 
 ## 尚未做
-- 多裝置自動同步（目前用匯出／匯入搬進度）
 - YouTube 字幕學習（只放在翻譯 App）
 
 ## 資料來源

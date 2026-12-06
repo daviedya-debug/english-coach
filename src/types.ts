@@ -23,6 +23,9 @@ export interface Settings {
   ttsRate: number;
   voiceEngine: 'auto' | 'ai' | 'browser';
   autoPlay: boolean;
+  /** Cloud sync: private GitHub repo "owner/name" and a fine-grained token (never exported or synced). */
+  syncRepo: string;
+  syncToken: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -37,6 +40,8 @@ export const DEFAULT_SETTINGS: Settings = {
   ttsRate: 0.9,
   voiceEngine: 'auto',
   autoPlay: true,
+  syncRepo: '',
+  syncToken: '',
 };
 
 /** A vocabulary card as stored in IndexedDB. */
@@ -50,6 +55,7 @@ export interface WordCard {
   exampleZh?: string;
   known?: boolean; // user marked "I already know this" -> excluded from review
   addedOn: string; // YYYY-MM-DD
+  updatedAt?: string; // ISO time of the last change, used to merge between devices
   fsrs: import('ts-fsrs').Card;
 }
 

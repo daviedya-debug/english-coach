@@ -2,15 +2,19 @@ import { useRef, useState } from 'react';
 import { askAi, hasKey } from '../lib/ai';
 import { clearCards, exportBackup, importBackup, todayUsage } from '../lib/storage';
 import { speak } from '../lib/tts';
+import { deleteRemote, syncConfigured } from '../lib/sync';
+import type { SyncStatus } from '../App';
 import { LEVELS, LEVEL_LABEL, type Level, type Settings as S } from '../types';
 
 interface Props {
   settings: S;
   onChange: (s: S) => void;
   onRetakePlacement: () => void;
+  syncStatus: SyncStatus;
+  onSyncNow: () => void;
 }
 
-export default function Settings({ settings, onChange, onRetakePlacement }: Props) {
+export default function Settings({ settings, onChange, onRetakePlacement, syncStatus, onSyncNow }: Props) {
   const [testMsg, setTestMsg] = useState('');
   const [testing, setTesting] = useState(false);
   const [withKeys, setWithKeys] = useState(false);
@@ -58,7 +62,19 @@ export default function Settings({ settings, onChange, onRetakePlacement }: Prop
   };
 
   const reset = async () => {
-    if (!confirm('確定要清除所有單字進度嗎？此動作無法復原。\nDelete all vocabulary progress? This cannot be undone.')) return;
+    if (!confirm('確定要清除這台裝置的所有單字進度嗎？此動作無法復原。\nDelete all vocabulary progress on this device? This cannot be undone.')) return;
+    let alsoCloud = false;
+    if (syncConfigured(settings)) {
+      alsoCloud = confirm('也要刪除雲端的進度嗎？\n按「取消」的話，雲端進度會在下次同步時回到這台裝置。\nAlso delete the cloud copy? If you cancel, it will come back on the next sync.');
+    }
+    if (alsoCloud) {
+      try {
+        await deleteRemote(settings);
+      } catch (e) {
+        setMsg(`❌ 雲端刪除失敗，本機未清除 / Cloud delete failed, nothing cleared: ${(e as Error).message}`);
+        return;
+      }
+    }
     await clearCards();
     localStorage.removeItem('ec.daily');
     setMsg('已清除 / Cleared');
@@ -179,6 +195,52 @@ export default function Settings({ settings, onChange, onRetakePlacement }: Prop
         <button onClick={() => speak('Hello! This is how I will sound when I read English to you.', settings.ttsRate)}>
           🔊 試聽 / Preview voice
         </button>
+      </div>
+
+      <div className="card stack">
+        <h3>雲端同步 / Cloud sync</h3>
+        <p className="muted small">
+          把進度存到你自己的<strong>私人</strong> GitHub repo，手機和電腦就能共用。會同步：單字進度、每日紀錄、短文、錯題、等級與每日目標。
+          不會同步：API 金鑰和這個 Token。
+          <br />
+          Progress is stored in your own private GitHub repo. API keys and this token are never synced.
+        </p>
+        <label className="field">
+          資料 repo / Data repo
+          <input
+            value={settings.syncRepo}
+            onChange={(e) => set('syncRepo', e.target.value)}
+            placeholder="daviedya-debug/english-coach-data"
+            autoCapitalize="none"
+            autoCorrect="off"
+          />
+        </label>
+        <label className="field">
+          GitHub Token（只給這個 repo 的 Contents 讀寫）
+          <input
+            type="password"
+            autoComplete="off"
+            value={settings.syncToken}
+            onChange={(e) => set('syncToken', e.target.value)}
+            placeholder="github_pat_…"
+          />
+        </label>
+        <button className="primary" onClick={onSyncNow} disabled={!syncConfigured(settings) || syncStatus.state === 'syncing'}>
+          {syncStatus.state === 'syncing' ? '同步中…' : '立即同步 / Sync now'}
+        </button>
+        <p className="small">
+          {syncStatus.state === 'ok' && <>✅ {syncStatus.msg}</>}
+          {syncStatus.state === 'error' && <span className="bad">❌ {syncStatus.msg}</span>}
+          {syncStatus.at && (
+            <span className="muted"> · 上次 {new Date(syncStatus.at).toLocaleString()}</span>
+          )}
+          {!syncStatus.at && syncStatus.state === 'idle' && <span className="muted">尚未同步 / Not synced yet</span>}
+        </p>
+        <p className="muted small">
+          App 開啟時、學習後約 30 秒、離開或回到 App 時會自動同步。刪除不會同步。
+          <br />
+          Auto-syncs on open, ~30 s after changes, and when you leave or return. Deletions are not synced.
+        </p>
       </div>
 
       <div className="card stack">

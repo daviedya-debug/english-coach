@@ -3,6 +3,7 @@ import Mistakes from './Mistakes';
 import SettingsPage from './Settings';
 import Writing from './Writing';
 import { loadMistakes } from '../lib/mistakes';
+import type { SyncStatus } from '../App';
 import type { Settings } from '../types';
 
 export type MoreSub = 'menu' | 'grammar' | 'mistakes' | 'writing' | 'settings';
@@ -13,9 +14,11 @@ interface Props {
   settings: Settings;
   onChange: (s: Settings) => void;
   onRetakePlacement: () => void;
+  syncStatus: SyncStatus;
+  onSyncNow: () => void;
 }
 
-export default function More({ sub, setSub, settings, onChange, onRetakePlacement }: Props) {
+export default function More({ sub, setSub, settings, onChange, onRetakePlacement, syncStatus, onSyncNow }: Props) {
   if (sub === 'menu') {
     const n = loadMistakes().length;
     return (
@@ -45,7 +48,7 @@ export default function More({ sub, setSub, settings, onChange, onRetakePlacemen
       {sub === 'grammar' && <Grammar settings={settings} onGoSettings={goSettings} />}
       {sub === 'mistakes' && <Mistakes />}
       {sub === 'writing' && <Writing settings={settings} onGoSettings={goSettings} />}
-      {sub === 'settings' && <SettingsPage settings={settings} onChange={onChange} onRetakePlacement={onRetakePlacement} />}
+      {sub === 'settings' && <SettingsPage settings={settings} onChange={onChange} onRetakePlacement={onRetakePlacement} syncStatus={syncStatus} onSyncNow={onSyncNow} />}
     </div>
   );
 }

@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import More, { type MoreSub } from './pages/More';
 import Placement from './pages/Placement';
 import Reading from './pages/Reading';
 import Speak from './pages/Speak';
 import Today, { type Goto } from './pages/Today';
 import Vocab from './pages/Vocab';
-import { loadSettings, saveSettings } from './lib/storage';
+import { emitDirty, loadSettings, saveSettings, touchPrefsAt } from './lib/storage';
+import { syncConfigured, syncNow } from './lib/sync';
 import { stopSpeaking } from './lib/tts';
 import type { Level, Settings as S } from './types';
 
@@ -19,16 +20,73 @@ const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: 'more', icon: '☰', label: '更多' },
 ];
 
+export interface SyncStatus {
+  state: 'idle' | 'syncing' | 'ok' | 'error';
+  at?: string;
+  msg?: string;
+}
+
 export default function App() {
   const [settings, setSettings] = useState<S>(loadSettings);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>({ state: 'idle', at: localStorage.getItem('ec.lastSync') ?? undefined });
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const running = useRef(false);
   const [tab, setTab] = useState<Tab>('today');
   const [sub, setSub] = useState<MoreSub>('menu');
   const [placing, setPlacing] = useState(false);
 
   const update = (s: S) => {
+    const prev = settingsRef.current;
+    if (prev.level !== s.level || prev.newPerDay !== s.newPerDay || prev.reviewLimit !== s.reviewLimit) {
+      touchPrefsAt(); // level / daily goals are synced: remember when they changed
+      emitDirty();
+    }
     setSettings(s);
     saveSettings(s);
   };
+
+  const runSync = useCallback(async () => {
+    const s = settingsRef.current;
+    if (!syncConfigured(s) || running.current || !navigator.onLine) return;
+    running.current = true;
+    setSyncStatus((p) => ({ ...p, state: 'syncing' }));
+    try {
+      const r = await syncNow(s);
+      if (r.settings) {
+        setSettings(r.settings);
+        saveSettings(r.settings);
+      }
+      const at = new Date().toISOString();
+      localStorage.setItem('ec.lastSync', at);
+      setSyncStatus({ state: 'ok', at, msg: r.pulled ? `已從雲端更新 ${r.pulled} 筆` : r.pushed ? '已上傳' : '已是最新' });
+    } catch (e) {
+      setSyncStatus((p) => ({ ...p, state: 'error', msg: (e as Error).message }));
+    } finally {
+      running.current = false;
+    }
+  }, []);
+
+  // sync: when the app opens, shortly after changes, when you leave or come back, and when the network returns
+  useEffect(() => {
+    void runSync();
+    let timer: number | undefined;
+    const onDirty = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => void runSync(), 30000);
+    };
+    const onVisibility = () => void runSync();
+    const onOnline = () => void runSync();
+    window.addEventListener('ec-dirty', onDirty);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('ec-dirty', onDirty);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [runSync]);
 
   const finishPlacement = (level: Level) => {
     update({ ...settings, level });
@@ -71,7 +129,15 @@ export default function App() {
             {tab === 'reading' && <Reading settings={settings} onGoSettings={goSettings} />}
             {tab === 'speak' && <Speak settings={settings} onGoSettings={goSettings} />}
             {tab === 'more' && (
-              <More sub={sub} setSub={setSub} settings={settings} onChange={update} onRetakePlacement={() => setPlacing(true)} />
+              <More
+                sub={sub}
+                setSub={setSub}
+                settings={settings}
+                onChange={update}
+                onRetakePlacement={() => setPlacing(true)}
+                syncStatus={syncStatus}
+                onSyncNow={() => void runSync()}
+              />
             )}
           </>
         )}
