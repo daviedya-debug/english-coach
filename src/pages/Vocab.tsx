@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { askAi, hasKey, parseJson } from '../lib/ai';
+import { flash } from '../lib/flash';
 import { newFsrsCard, previewIntervals, rate, Rating, isDue, type Grade } from '../lib/srs';
 import { bumpDaily, getAllCards, putCard, today, todayStat } from '../lib/storage';
 import { wordEnrichPrompt } from '../lib/teacher';
@@ -10,6 +11,7 @@ import { LEVEL_LABEL, type Settings, type WordCard } from '../types';
 interface Props {
   settings: Settings;
   onGoSettings: () => void;
+  onAllDone?: () => void;
 }
 
 interface EnrichItem {
@@ -21,7 +23,7 @@ interface EnrichItem {
 
 const BATCH = 10;
 
-export default function Vocab({ settings, onGoSettings }: Props) {
+export default function Vocab({ settings, onGoSettings, onAllDone }: Props) {
   const [queue, setQueue] = useState<WordCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [enriching, setEnriching] = useState(false);
@@ -131,6 +133,15 @@ export default function Vocab({ settings, onGoSettings }: Props) {
   }, [load]);
 
   const card = queue[0];
+
+  // finished the last card of the session: say so and go back to Today instead of waiting on an end screen
+  const allDone = !loading && !empty && queue.length === 0 && doneCount > 0;
+  useEffect(() => {
+    if (!allDone) return;
+    flash(`🎉 今天的單字完成了！\n共 ${doneCount} 張 / ${doneCount} cards`);
+    onAllDone?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allDone]);
 
   const grade = async (g: Grade) => {
     if (!card) return;

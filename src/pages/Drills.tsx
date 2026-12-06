@@ -54,7 +54,7 @@ export default function Drills({ settings, onGoSettings }: Props) {
   };
 
   if (view.kind === 'run') {
-    return <DrillRunner key={view.id} drills={view.drills} settings={settings} title={view.title} onExit={back} onAgain={view.again} />;
+    return <DrillRunner key={view.id} drills={view.drills} settings={settings} title={view.title} onExit={back} />;
   }
   if (view.kind === 'commute') return <Commute pool={pool} onExit={back} />;
   if (view.kind === 'retell') {

@@ -1,3 +1,4 @@
+import { flash } from '../lib/flash';
 import { useEffect, useState } from 'react';
 import { DrillView } from './DrillViews';
 import { DRILL_INFO, scoreKindOf, type Drill } from '../lib/drills';
@@ -11,16 +12,14 @@ interface Props {
   settings: Settings;
   title: string;
   onExit: () => void;
-  onAgain?: () => void;
 }
 
 /** Runs a list of drills one by one, with progress, a streak counter and a summary at the end. */
-export default function DrillRunner({ drills, settings, title, onExit, onAgain }: Props) {
+export default function DrillRunner({ drills, settings, title, onExit }: Props) {
   const [idx, setIdx] = useState(0);
   const [result, setResult] = useState<boolean | null>(null);
   const [results, setResults] = useState<{ type: Drill['type']; ok: boolean }[]>([]);
   const [streak, setStreak] = useState(0);
-  const [done, setDone] = useState(false);
 
   useEffect(() => () => stopSpeaking(), []);
 
@@ -47,31 +46,14 @@ export default function DrillRunner({ drills, settings, title, onExit, onAgain }
       }
       for (const [k, g] of groups) recordScore(k, level, g.c, g.t);
       bumpDaily('drill');
-      setDone(true);
+      const good = results.filter((r) => r.ok).length;
+      flash(`🎉 完成！${good} / ${results.length}（${Math.round((good / Math.max(1, results.length)) * 100)}%）\n成績已計入升級進度`);
+      onExit();
     } else {
       setIdx(idx + 1);
       setResult(null);
     }
   };
-
-  if (done) {
-    const good = results.filter((r) => r.ok).length;
-    return (
-      <div className="card stack center">
-        <h2>完成！Done 🎉</h2>
-        <p className="big">
-          {good} / {results.length}
-        </p>
-        <p className="muted small">答對 {Math.round((good / Math.max(1, results.length)) * 100)}%。成績會計入升級進度。</p>
-        {onAgain && (
-          <button className="primary" onClick={onAgain}>
-            再來一組 / Another set
-          </button>
-        )}
-        <button onClick={onExit}>回練習中心 / Back</button>
-      </div>
-    );
-  }
 
   const info = DRILL_INFO[drill.type];
   return (

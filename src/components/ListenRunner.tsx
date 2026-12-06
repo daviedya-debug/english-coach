@@ -106,6 +106,7 @@ export default function ListenRunner({ set, settings, onComplete, onExit, quiet 
             if (finished) setPhase('review');
             else onExit();
           }}
+          onComplete={() => setPhase('review')}
           doneLabel="看原文與重點 / See transcript"
         />
       </div>

@@ -10,10 +10,12 @@ interface Props {
   seg: WordsSeg;
   setSeg: (s: WordsSeg) => void;
   onGoSettings: () => void;
+  /** Called after the learner has finished all of today's cards. */
+  onAllDone: () => void;
 }
 
 /** The Words tab: flashcards (spaced review) and the practice center (drills). */
-export default function WordsHub({ settings, seg, setSeg, onGoSettings }: Props) {
+export default function WordsHub({ settings, seg, setSeg, onGoSettings, onAllDone }: Props) {
   return (
     <div className="stack">
       <div className="seg">
@@ -36,7 +38,7 @@ export default function WordsHub({ settings, seg, setSeg, onGoSettings }: Props)
           🎮 練習中心
         </button>
       </div>
-      {seg === 'cards' ? <Vocab settings={settings} onGoSettings={onGoSettings} /> : <Drills settings={settings} onGoSettings={onGoSettings} />}
+      {seg === 'cards' ? <Vocab settings={settings} onGoSettings={onGoSettings} onAllDone={onAllDone} /> : <Drills settings={settings} onGoSettings={onGoSettings} />}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import type { Persona } from './personas';
 import type { Level, Settings } from '../types';
 import { askAiJson, type AudioClip, type ChatMessage } from './ai';
 import { cleanQuestions } from './content';
@@ -301,21 +302,24 @@ export interface RolePlay {
   title: string;
   lines: Line[]; // alternating A, B, A, B ...
   createdAt: string;
+  /** Persona id when A is a specific character (the learner is then B). */
+  persona?: string;
 }
 
-export async function generateRolePlay(s: Settings, level: Level, scene: Scene): Promise<RolePlay> {
+export async function generateRolePlay(s: Settings, level: Level, scene: Scene, persona?: Persona): Promise<RolePlay> {
   const r = await askAiJson<{ title?: string; lines?: Partial<Line>[] }>(s, {
     system: [
       'You write role-play scripts for speaking practice for a Traditional Chinese (Taiwan) speaker, in TOEIC style.',
       `Level: ${lvl(level)}. ${LEVEL_RULES[level]} Setting: ${scene.en}.`,
       'Write a natural conversation between "A" and "B" with 8 lines that alternate A, B, A, B ... (A speaks first). Every line is short and easy to say aloud. Each line has a Traditional Chinese translation "zh".',
+      ...(persona?.prompt ? [`Speaker A is ${persona.prompt} Show A's personality in how A talks. Speaker B is the learner, an ordinary polite person who solves the situation. Keep the wording within the level.`] : []),
       'Answer with JSON only: {"title":"short English title","lines":[{"speaker":"A","en":"...","zh":"..."}]}',
     ].join('\n'),
     messages: [{ role: 'user', content: 'Write the script now.' }],
   });
   const lines = cleanLines(r.lines).map((l, i) => ({ ...l, speaker: i % 2 === 0 ? ('A' as const) : ('B' as const) }));
   if (lines.length < 4) throw new Error('對話太短，請再試一次 / The script was too short, try again');
-  return { id: `${Date.now()}`, level, scene: scene.zh, title: r.title?.trim() || scene.zh, lines, createdAt: new Date().toISOString() };
+  return { id: `${Date.now()}`, level, scene: scene.zh, title: r.title?.trim() || scene.zh, lines, createdAt: new Date().toISOString(), ...(persona?.prompt ? { persona: persona.id } : {}) };
 }
 
 export interface RoleJudge {

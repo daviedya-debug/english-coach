@@ -25,6 +25,11 @@ export interface Settings {
   autoPlay: boolean;
   /** After speaking, show the recognized text so it can be checked and corrected before sending. */
   reviewTranscript: boolean;
+  /** Browser voice the learner picked for reading English aloud ('' = automatic). */
+  ttsVoice: string;
+  /** 'openai' = optional realistic voices through the OpenAI key (billed by use); falls back to the browser voice. */
+  ttsEngine: 'browser' | 'openai';
+  openaiTtsModel: string;
   /** Cloud sync: private GitHub repo "owner/name" and a fine-grained token (never exported or synced). */
   syncRepo: string;
   syncToken: string;
@@ -43,6 +48,9 @@ export const DEFAULT_SETTINGS: Settings = {
   voiceEngine: 'auto',
   autoPlay: true,
   reviewTranscript: true,
+  ttsVoice: '',
+  ttsEngine: 'browser',
+  openaiTtsModel: 'gpt-4o-mini-tts',
   syncRepo: '',
   syncToken: '',
 };

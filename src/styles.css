@@ -156,3 +156,26 @@ textarea { font: inherit; padding: 10px; border: 1px solid var(--line); border-r
 .explain.good { border-color: var(--good); }
 .explain.bad { border-color: var(--bad); }
 textarea { width: 100%; font: inherit; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: inherit; }
+
+/* completion toast */
+.flash-toast {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  max-width: min(92vw, 420px);
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: #1f2937;
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  animation: flash-in 0.25s ease-out;
+  white-space: pre-line;
+  text-align: center;
+}
+@keyframes flash-in {
+  from { opacity: 0; transform: translate(-50%, -10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}

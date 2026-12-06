@@ -13,6 +13,7 @@ import {
   type ShadowSentence,
   type TurnResult,
 } from '../lib/content';
+import { DEFAULT_PERSONA, PERSONAS, type Persona } from '../lib/personas';
 import { bumpDaily, todayUsage } from '../lib/storage';
 import { sentencesOf, speak, stopSpeaking } from '../lib/tts';
 import { useVoice, type VoiceResult } from '../lib/useVoice';
@@ -73,6 +74,7 @@ interface Turn {
 function Talk({ settings }: { settings: Settings }) {
   const level = settings.level!;
   const [scenario, setScenario] = useState<Scenario | null>(null);
+  const [persona, setPersona] = useState<Persona>(DEFAULT_PERSONA);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -101,11 +103,11 @@ function Talk({ settings }: { settings: Settings }) {
     setBusy(true);
     setError('');
     try {
-      const result = await converse(settings, level, sc, history(), input);
+      const result = await converse(settings, level, sc, history(), input, persona);
       const heard = input === 'start' ? '' : result.heard || input.text || '';
       setTurns((t) => [...t, { id: ++idRef.current, heard, result }]);
       if (input !== 'start') bumpDaily('speaking');
-      if (settings.autoPlay) speak(result.replyEn, settings.ttsRate);
+      if (settings.autoPlay) speak(result.replyEn, settings.ttsRate, persona.voice);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -139,6 +141,15 @@ function Talk({ settings }: { settings: Settings }) {
           <br />
           Just speak. Say Chinese for words you don't know. Your teacher will turn it into English.
         </p>
+        <p>跟誰說話 / Who do you talk to?</p>
+        <div className="chips wrap">
+          {PERSONAS.map((p) => (
+            <button key={p.id} className={persona.id === p.id ? 'primary' : ''} onClick={() => setPersona(p)}>
+              {p.emoji} {p.zh}
+            </button>
+          ))}
+        </div>
+        <p className="muted small">{persona.emoji} {persona.blurbZh}</p>
         <p>選一個情境 / Pick a scenario:</p>
         <div className="chips wrap">
           {SCENARIOS.map((s) => (
@@ -155,7 +166,9 @@ function Talk({ settings }: { settings: Settings }) {
   return (
     <div className="chat">
       <div className="row between small">
-        <span className="muted">情境 / Scenario: {scenario.zh}</span>
+        <span className="muted">
+          {persona.emoji} {persona.zh} · {scenario.zh}
+        </span>
         <button className="link" onClick={() => { stopSpeaking(); setScenario(null); setTurns([]); }}>
           換情境 / Change
         </button>
@@ -196,7 +209,7 @@ function Talk({ settings }: { settings: Settings }) {
             <div className="bubble assistant">
               {t.result.replyZh && <div className="pre">{t.result.replyZh}</div>}
               <div className="pre en">{t.result.replyEn}</div>
-              <button className="icon small" onClick={() => speak(t.result.replyEn, settings.ttsRate)} aria-label="Read aloud">
+              <button className="icon small" onClick={() => speak(t.result.replyEn, settings.ttsRate, persona.voice)} aria-label="Read aloud">
                 🔊
               </button>
             </div>

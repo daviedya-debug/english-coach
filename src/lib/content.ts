@@ -1,3 +1,4 @@
+import { personaClause, type Persona } from './personas';
 import type { Level, Settings } from '../types';
 import { askAiJson, type AudioClip, type ChatMessage } from './ai';
 import { analyzeText, THRESHOLD } from './levelcheck';
@@ -245,7 +246,7 @@ export const SCENARIOS: Scenario[] = [
   { id: 'shopping', zh: '購物', en: 'shopping' },
 ];
 
-const CONVERSE_SYSTEM = (level: Level, scenario: Scenario) =>
+const CONVERSE_SYSTEM = (level: Level, scenario: Scenario, persona?: Persona) =>
   [
     'You are a warm, patient English teacher and conversation partner for a native Traditional Chinese (Taiwan) speaker.',
     `The learner's level is ${lvl(level)}. Scenario: ${scenario.en}.`,
@@ -258,7 +259,8 @@ const CONVERSE_SYSTEM = (level: Level, scenario: Scenario) =>
     `- replyEn: your English reply that continues the conversation, 1-3 sentences, ending with ONE question. Keep it at the learner's level: ${LEVEL_RULES[level]}`,
     '- newWords: up to 3 English words or phrases the learner needed but did not know (they used Chinese): [{"en":"...","zh":"..."}].',
     '- pronunciationZh: only if you clearly heard a mispronounced English word in the audio, one short tip in Traditional Chinese; otherwise an empty string. Never invent problems.',
-  ].join('\n');
+    ...(persona ? [personaClause(persona)] : []),
+  ].filter(Boolean).join('\n');
 
 export async function converse(
   s: Settings,
@@ -266,15 +268,16 @@ export async function converse(
   scenario: Scenario,
   history: ChatMessage[],
   input: { text?: string; audio?: AudioClip } | 'start',
+  persona?: Persona,
 ): Promise<TurnResult> {
   const last: ChatMessage =
     input === 'start'
-      ? { role: 'user', content: 'Please start the conversation: greet me and ask the first question.' }
+      ? { role: 'user', content: persona?.prompt ? 'Please start the conversation in character: greet me or open the situation naturally and ask the first question.' : 'Please start the conversation: greet me and ask the first question.' }
       : input.audio
         ? { role: 'user', content: '(The learner spoke this turn; the audio is attached.)', audio: input.audio }
         : { role: 'user', content: input.text ?? '' };
   const r = await askAiJson<Partial<TurnResult>>(s, {
-    system: CONVERSE_SYSTEM(level, scenario),
+    system: CONVERSE_SYSTEM(level, scenario, persona),
     messages: [...history.slice(-10), last],
   });
   return {

@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { askAi, hasKey } from '../lib/ai';
 import { clearCards, exportBackup, importBackup, todayUsage } from '../lib/storage';
-import { speak } from '../lib/tts';
+import { PERSONAS } from '../lib/personas';
+import { englishVoices, genderOf, previewVoice, speak, voiceQuality } from '../lib/tts';
 import { deleteRemote, syncConfigured } from '../lib/sync';
 import type { SyncStatus } from '../App';
 import { LEVELS, LEVEL_LABEL, type Level, type Settings as S } from '../types';
@@ -179,6 +180,7 @@ export default function Settings({ settings, onChange, onRetakePlacement, syncSt
             <option value="browser">瀏覽器辨識，一次一種語言 / Browser, one language at a time</option>
           </select>
         </label>
+        <VoiceSettings settings={settings} set={set} />
         <label className="row gap small">
           <input type="checkbox" checked={settings.reviewTranscript} onChange={(e) => set('reviewTranscript', e.target.checked)} />
           說完後先顯示辨識文字，可修改再送出 / Show what was heard so I can check and edit it
@@ -284,6 +286,67 @@ export default function Settings({ settings, onChange, onRetakePlacement, syncSt
           詞表 Word lists: CEFR-J Vocabulary Profile v1.5 (Tono Laboratory, TUFS) and Octanove Vocabulary Profile C1/C2 v1.0 (CC BY-SA 4.0), via Open Language Profiles.
         </p>
       </div>
+    </div>
+  );
+}
+
+/** Voice for reading English aloud: pick a browser voice, try the characters, optionally use realistic OpenAI voices. */
+function VoiceSettings({ settings, set }: { settings: S; set: <K extends keyof S>(k: K, v: S[K]) => void }) {
+  const [, bump] = useState(0);
+  const voices = englishVoices();
+  // voices can arrive after the page has loaded
+  if ('speechSynthesis' in window && !voices.length) window.speechSynthesis.onvoiceschanged = () => bump((n) => n + 1);
+  const hasOpenai = !!settings.openaiKey.trim();
+  const label = (v: SpeechSynthesisVoice) => {
+    const q = voiceQuality(v);
+    const g = genderOf(v);
+    return `${q >= 20 ? '★ ' : ''}${v.name} (${v.lang})${g ? (g === 'f' ? ' ♀' : ' ♂') : ''}`;
+  };
+  return (
+    <div className="stack">
+      <strong>朗讀聲音 / Reading voice</strong>
+      <label className="field">
+        英文聲音（★ 是比較自然的聲音）
+        <select value={settings.ttsVoice} onChange={(e) => set('ttsVoice', e.target.value)}>
+          <option value="">自動挑選最自然的 / Automatic</option>
+          {voices.map((v) => (
+            <option key={v.name} value={v.name}>
+              {label(v)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="row gap wrap">
+        <button onClick={() => previewVoice(undefined)}>🔊 試聽 / Try</button>
+        {PERSONAS.filter((p) => p.prompt).slice(0, 4).map((p) => (
+          <button key={p.id} onClick={() => previewVoice(p.voice)}>
+            {p.emoji} {p.zh.split(' ')[0]}
+          </button>
+        ))}
+      </div>
+      <p className="muted small">
+        沒有 ★ 的話，聲音會比較像機器人。更自然的作法：
+        <br />• 電腦：用 Microsoft Edge，會有「Natural」自然語音。
+        <br />• iPhone：設定 → 輔助使用 → 朗讀內容 → 聲音 → 英文，下載「進階／Premium」聲音（如 Ava、Zoe）。
+        <br />• Android：用 Chrome，並在系統「文字轉語音」下載英文語音資料。
+      </p>
+      <label className="field">
+        高品質真人語音（選用）/ Realistic voices (optional)
+        <select value={settings.ttsEngine} disabled={!hasOpenai} onChange={(e) => set('ttsEngine', e.target.value as S['ttsEngine'])}>
+          <option value="browser">關閉：用上面的瀏覽器聲音（免費）/ Off</option>
+          <option value="openai">開啟：OpenAI 語音（依用量計費）/ On</option>
+        </select>
+      </label>
+      {!hasOpenai && <p className="muted small">需要在上方填入 OpenAI 金鑰才能開啟。 / Needs an OpenAI key.</p>}
+      {settings.ttsEngine === 'openai' && hasOpenai && (
+        <label className="field">
+          語音模型 / Voice model
+          <input value={settings.openaiTtsModel} onChange={(e) => set('openaiTtsModel', e.target.value.trim())} />
+        </label>
+      )}
+      <p className="muted small">
+        開啟後，每個人物有自己的聲音和說話風格。同一句話只會計費一次（存在這台裝置上）；網路或額度有問題時會自動改回免費聲音。這會花 OpenAI 的錢，和 Gemini 免費額度無關。
+      </p>
     </div>
   );
 }

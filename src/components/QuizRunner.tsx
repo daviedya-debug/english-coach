@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { flash } from '../lib/flash';
 import type { Question } from '../lib/mistakes';
 
 interface Props {
@@ -6,13 +7,15 @@ interface Props {
   onAnswer: (q: Question, picked: number, correct: boolean, index: number) => void;
   onFinish: (correctCount: number) => void;
   onExit: () => void;
+  /** If given, the quiz does not stop on an end screen: it shows the score briefly and calls this. */
+  onComplete?: () => void;
   doneLabel: string;
   /** Optional block shown above each question (e.g. an audio player). */
   renderTop?: (index: number) => ReactNode;
 }
 
 /** One question at a time, Traditional Chinese explanation first, then English. */
-export default function QuizRunner({ questions, onAnswer, onFinish, onExit, doneLabel, renderTop }: Props) {
+export default function QuizRunner({ questions, onAnswer, onFinish, onExit, onComplete, doneLabel, renderTop }: Props) {
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [correct, setCorrect] = useState(0);
@@ -46,7 +49,10 @@ export default function QuizRunner({ questions, onAnswer, onFinish, onExit, done
   const next = () => {
     if (idx + 1 >= questions.length) {
       onFinish(correct);
-      setDone(true);
+      if (onComplete) {
+        flash(`🎉 完成！${correct} / ${questions.length}`);
+        onComplete();
+      } else setDone(true);
       return;
     }
     setIdx(idx + 1);

@@ -23,6 +23,10 @@ export default function Mistakes() {
           setList(loadMistakes());
           setRetry(null);
         }}
+        onComplete={() => {
+          setList(loadMistakes());
+          setRetry(null);
+        }}
         doneLabel="回到錯題本 / Back"
       />
     );

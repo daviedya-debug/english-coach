@@ -1,6 +1,8 @@
+import { flash } from '../../lib/flash';
 import { useEffect, useRef, useState } from 'react';
 import MicButton from '../../components/MicButton';
 import type { AudioClip } from '../../lib/ai';
+import { PERSONAS, personaById, type Persona } from '../../lib/personas';
 import { generateRolePlay, judgeRoleLine, MIXED_SCENE, SCENES, type RoleJudge, type RolePlay } from '../../lib/practice';
 import { recordScore } from '../../lib/scores';
 import { bumpDaily } from '../../lib/storage';
@@ -14,13 +16,15 @@ export default function RolePlayPage({ settings }: { settings: Settings }) {
   const [role, setRole] = useState<'A' | 'B' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [persona, setPersona] = useState<Persona | null>(null); // null = ordinary two-sided script
 
   const start = async (sceneId: string) => {
     setBusy(true);
     setError('');
     try {
-      setPlay(await generateRolePlay(settings, level, SCENES.find((s) => s.id === sceneId) ?? MIXED_SCENE));
-      setRole(null);
+      const p = await generateRolePlay(settings, level, SCENES.find((s) => s.id === sceneId) ?? MIXED_SCENE, persona ?? undefined);
+      setPlay(p);
+      setRole(p.persona ? 'B' : null); // with a persona the other person starts and you answer
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -56,6 +60,18 @@ export default function RolePlayPage({ settings }: { settings: Settings }) {
         <br />
         You play one side of a short dialogue. Speak your lines; get a score and a better way to say it.
       </p>
+      <p>對方是誰 / Who are you talking to?</p>
+      <div className="chips wrap">
+        <button className={persona === null ? 'primary' : ''} onClick={() => setPersona(null)}>
+          🎲 不指定
+        </button>
+        {PERSONAS.filter((p) => p.prompt).map((p) => (
+          <button key={p.id} className={persona?.id === p.id ? 'primary' : ''} onClick={() => setPersona(p)}>
+            {p.emoji} {p.zh}
+          </button>
+        ))}
+      </div>
+      {persona && <p className="muted small">{persona.blurbZh}。對方先開口，你負責回答。</p>}
       <p>選情境 / Pick a setting:</p>
       <div className="chips wrap">
         <button className="primary" disabled={busy} onClick={() => void start('mixed')}>
@@ -82,25 +98,27 @@ function Player({ play, role, settings, onExit }: { play: RolePlay; role: 'A' | 
   const [judge, setJudge] = useState<RoleJudge | null>(null);
   const [input, setInput] = useState('');
   const [scores, setScores] = useState<number[]>([]);
-  const [done, setDone] = useState(false);
   const iRef = useRef(0);
   iRef.current = i;
 
   const line = play.lines[i];
   const mine = line?.speaker === role;
-  const myCount = play.lines.filter((l) => l.speaker === role).length;
 
-  // the partner's lines are read aloud as they come up
+  // the partner's lines are read aloud as they come up, in the persona's voice
+  const partner = play.persona ? personaById(play.persona) : null;
   useEffect(() => {
     if (!line || mine) return;
-    speak(line.en, settings.ttsRate);
+    speak(line.en, settings.ttsRate, partner?.voice);
     return () => stopSpeaking();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i, line, mine, settings.ttsRate]);
 
   const finish = (all: number[]) => {
     recordScore('speak', level, all.reduce((a, b) => a + b, 0), all.length * 5);
     bumpDaily('conv');
-    setDone(true);
+    const avg = all.length ? all.reduce((a, b) => a + b, 0) / all.length : 0;
+    flash(`🎉 對話完成！\n${'⭐'.repeat(Math.round(avg))}  平均 ${avg.toFixed(1)} / 5`);
+    onExit();
   };
 
   const next = (all: number[]) => {
@@ -127,27 +145,11 @@ function Player({ play, role, settings, onExit }: { play: RolePlay; role: 'A' | 
   };
   const voice = useVoice(settings, (r: VoiceResult) => void run(r.kind === 'audio' ? { audio: r.audio } : { text: r.text }));
 
-  if (done) {
-    const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
-    return (
-      <div className="card stack center">
-        <h3>完成！Done 🎉</h3>
-        <p className="big">{'⭐'.repeat(Math.round(avg))}</p>
-        <p className="muted">
-          平均 {avg.toFixed(1)} / 5 · 共 {myCount} 句
-        </p>
-        <button className="primary" onClick={onExit}>
-          再來一段 / Another one
-        </button>
-      </div>
-    );
-  }
-
   return (
     <div className="stack">
       <div className="row between small">
         <span className="muted">
-          👥 {play.title} · {i + 1} / {play.lines.length}
+          👥 {partner ? `${partner.emoji} ${partner.zh} · ` : ''}{play.title} · {i + 1} / {play.lines.length}
         </span>
         <button className="link" onClick={onExit}>
           離開 / Quit
@@ -160,7 +162,7 @@ function Player({ play, role, settings, onExit }: { play: RolePlay; role: 'A' | 
           <div className="bubble assistant">
             <div className="pre en">{line.en}</div>
             <div className="muted small">{line.zh}</div>
-            <button className="icon small" onClick={() => speak(line.en, settings.ttsRate)} aria-label="Read aloud">
+            <button className="icon small" onClick={() => speak(line.en, settings.ttsRate, mine ? undefined : partner?.voice)} aria-label="Read aloud">
               🔊
             </button>
           </div>

@@ -5,11 +5,12 @@ import More, { type MoreSub } from './pages/More';
 import Placement from './pages/Placement';
 import Reading from './pages/Reading';
 import Speak from './pages/Speak';
+import Flash from './components/Flash';
 import Today, { type Goto } from './pages/Today';
 import WordsHub, { type WordsSeg } from './pages/WordsHub';
 import { emitDirty, loadSettings, saveSettings, setLevelSince, touchPrefsAt } from './lib/storage';
 import { syncConfigured, syncNow } from './lib/sync';
-import { stopSpeaking } from './lib/tts';
+import { configureTts, stopSpeaking } from './lib/tts';
 import type { Level, Settings as S } from './types';
 
 type Tab = 'today' | 'words' | 'reading' | 'conv' | 'speak' | 'more';
@@ -34,6 +35,14 @@ export default function App() {
   const [syncStatus, setSyncStatus] = useState<SyncStatus>({ state: 'idle', at: localStorage.getItem('ec.lastSync') ?? undefined });
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
+  useEffect(() => {
+    configureTts({
+      voiceName: settings.ttsVoice,
+      engine: settings.ttsEngine,
+      openaiKey: settings.openaiKey,
+      openaiModel: settings.openaiTtsModel,
+    });
+  }, [settings.ttsVoice, settings.ttsEngine, settings.openaiKey, settings.openaiTtsModel]);
   const running = useRef(false);
   const [tab, setTab] = useState<Tab>('today');
   const [sub, setSub] = useState<MoreSub>('menu');
@@ -123,6 +132,7 @@ export default function App() {
 
   return (
     <div className="app">
+      <Flash />
       <header className="top">
         <strong>English Coach</strong>
         <span className="muted small">英文教練</span>
@@ -151,7 +161,7 @@ export default function App() {
                   if (syncConfigured(settings) && syncStatus.state !== 'ok' && !confirm('尚未成功同步。如果雲端已有你的等級，現在分級會蓋掉它。\n建議先到 更多→設定→雲端同步 按「立即同步」。仍要分級嗎？\nNot synced yet. Placing now may overwrite the level in the cloud. Continue?')) return;
                   setPlacing(true);
                 }} onStartExam={(lv) => setExamTarget(lv)} onChangeLevel={(lv) => update({ ...settings, level: lv })} goto={go} />}
-            {tab === 'words' && <WordsHub settings={settings} seg={wordsSeg} setSeg={setWordsSeg} onGoSettings={goSettings} />}
+            {tab === 'words' && <WordsHub settings={settings} seg={wordsSeg} setSeg={setWordsSeg} onGoSettings={goSettings} onAllDone={() => { stopSpeaking(); setTab('today'); }} />}
             {tab === 'reading' && <Reading settings={settings} onGoSettings={goSettings} />}
             {tab === 'conv' && <Conversation settings={settings} onGoSettings={goSettings} />}
             {tab === 'speak' && <Speak settings={settings} onGoSettings={goSettings} />}

@@ -1,3 +1,4 @@
+import { flash as toast } from '../../lib/flash';
 import { useEffect, useMemo, useState } from 'react';
 import MicButton from '../../components/MicButton';
 import QuizRunner from '../../components/QuizRunner';
@@ -114,6 +115,7 @@ export default function Colloc({ settings }: { settings: Settings }) {
           saveColSet({ ...set, score: Math.round((n / qs.length) * 100) });
         }}
         onExit={back}
+        onComplete={back}
         doneLabel="回搭配詞 / Back"
       />
     );
@@ -204,6 +206,8 @@ function Match({ items, level, onExit }: { items: Collocation[]; level: Settings
     if (finished) {
       recordScore('colloc', level, Math.max(0, round.length - slips), round.length);
       bumpDaily('conv');
+      toast(`🎉 配對完成！答錯 ${slips} 次`);
+      onExit();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finished]);
@@ -222,18 +226,6 @@ function Match({ items, level, onExit }: { items: Collocation[]; level: Settings
     }
     setLeft(null);
   };
-
-  if (finished) {
-    return (
-      <div className="card stack center">
-        <h3>完成！Done 🎉</h3>
-        <p className="muted">答錯 {slips} 次 / {slips} slips</p>
-        <button className="primary" onClick={onExit}>
-          回搭配詞 / Back
-        </button>
-      </div>
-    );
-  }
 
   return (
     <div className="card stack">
@@ -274,7 +266,6 @@ function Say({ items, settings, onExit }: { items: Collocation[]; settings: Sett
   const [res, setRes] = useState<CollocUse | null>(null);
   const [input, setInput] = useState('');
   const [good, setGood] = useState(0);
-  const [done, setDone] = useState(false);
   const c = round[i];
 
   const judge = async (r: { text?: string; audio?: import('../../lib/ai').AudioClip }) => {
@@ -293,27 +284,14 @@ function Say({ items, settings, onExit }: { items: Collocation[]; settings: Sett
   };
   const voice = useVoice(settings, (r: VoiceResult) => void judge(r.kind === 'audio' ? { audio: r.audio } : { text: r.text }));
 
-  if (done) {
-    return (
-      <div className="card stack center">
-        <h3>完成！Done 🎉</h3>
-        <p className="big">
-          {good} / {round.length}
-        </p>
-        <button className="primary" onClick={onExit}>
-          回搭配詞 / Back
-        </button>
-      </div>
-    );
-  }
-
   const next = () => {
     setRes(null);
     setInput('');
     if (i + 1 >= round.length) {
       recordScore('colloc', level, good, round.length);
       bumpDaily('conv');
-      setDone(true);
+      toast(`🎉 完成！${good} / ${round.length}`);
+      onExit();
     } else setI(i + 1);
   };
 

@@ -60,6 +60,7 @@ export default function Grammar({ settings, onGoSettings }: Props) {
           recordScore('grammar', level, n, questions.length);
         }}
         onExit={() => setQuestions(null)}
+        onComplete={() => setQuestions(null)}
         doneLabel="再練一組 / Another set"
       />
     );
