@@ -180,6 +180,10 @@ export default function Settings({ settings, onChange, onRetakePlacement, syncSt
           </select>
         </label>
         <label className="row gap small">
+          <input type="checkbox" checked={settings.reviewTranscript} onChange={(e) => set('reviewTranscript', e.target.checked)} />
+          說完後先顯示辨識文字，可修改再送出 / Show what was heard so I can check and edit it
+        </label>
+        <label className="row gap small">
           <input type="checkbox" checked={settings.autoPlay} onChange={(e) => set('autoPlay', e.target.checked)} />
           老師回答後自動朗讀英文 / Read the teacher's reply aloud automatically
         </label>

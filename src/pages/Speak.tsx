@@ -262,7 +262,9 @@ function Shadow({ settings }: { settings: Settings }) {
     setError('');
     try {
       if (r.kind === 'audio') {
-        setResult(await evaluateShadow(settings, level, target, r.audio));
+        const out = await evaluateShadow(settings, level, target, r.audio);
+        // show the text the learner confirmed, so what they see matches what they checked
+        setResult(r.transcript ? { ...out, heard: r.transcript } : out);
       } else {
         const acc = wordAccuracy(target, r.text);
         setResult({ heard: r.text, ...acc });

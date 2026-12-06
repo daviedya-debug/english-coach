@@ -23,6 +23,8 @@ export interface Settings {
   ttsRate: number;
   voiceEngine: 'auto' | 'ai' | 'browser';
   autoPlay: boolean;
+  /** After speaking, show the recognized text so it can be checked and corrected before sending. */
+  reviewTranscript: boolean;
   /** Cloud sync: private GitHub repo "owner/name" and a fine-grained token (never exported or synced). */
   syncRepo: string;
   syncToken: string;
@@ -40,6 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ttsRate: 0.9,
   voiceEngine: 'auto',
   autoPlay: true,
+  reviewTranscript: true,
   syncRepo: '',
   syncToken: '',
 };

@@ -303,11 +303,14 @@ export function FillSpeakView({ drill, settings, onResult }: ViewProps<Extract<D
   const hit = (t: string) => normalize(t).split(' ').includes(normalize(drill.answer));
 
   const onVoice = async (r: VoiceResult) => {
-    if (r.kind === 'text') {
-      setHeard(r.text);
-      finish(hit(r.text));
+    const said = r.kind === 'text' ? r.text : r.transcript;
+    if (said) {
+      // the learner already checked this text, so judge exactly what they confirmed
+      setHeard(said);
+      finish(hit(said));
       return;
     }
+    if (r.kind !== 'audio') return;
     setBusy(true);
     setError('');
     try {
