@@ -1,3 +1,4 @@
+import { flash } from './flash';
 import type { Settings } from '../types';
 import { recordUsage } from './storage';
 
@@ -47,9 +48,47 @@ export async function askAi(s: Settings, req: AiRequest): Promise<string> {
   return s.provider === 'gemini' ? callGemini(s, req) : callOpenAI(s, req);
 }
 
+const cleanModel = (m: string) => m.trim().replace(/^models\//i, '').replace(/\s+/g, '-').toLowerCase();
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Errors that mean "this model is busy right now", so trying again or another model can help. */
+const busy = (e: unknown) => e instanceof AiError && [429, 500, 502, 503, 504].includes(e.status ?? 0);
+
+/**
+ * Gemini is sometimes overloaded (503 "high demand"), even on a valid key. Try the chosen model, once more
+ * after a short pause, then the fallback models (free models have separate capacity), before giving up.
+ */
 async function callGemini(s: Settings, req: AiRequest): Promise<string> {
-  // tolerate pasted names like "models/Gemini 3.1 Flash Lite"
-  const model = s.geminiModel.trim().replace(/^models\//i, '').replace(/\s+/g, '-').toLowerCase();
+  const primary = cleanModel(s.geminiModel);
+  const fallbacks = (s.geminiFallback ?? '')
+    .split(',')
+    .map(cleanModel)
+    .filter((m, i, a) => m && m !== primary && a.indexOf(m) === i);
+  const plan = [primary, primary, ...fallbacks];
+  let last: unknown;
+  for (let i = 0; i < plan.length; i++) {
+    try {
+      const text = await geminiOnce(s, plan[i], req);
+      if (plan[i] !== primary) flash(`主要模型忙碌，這次改用 ${plan[i]}\nThe main model is busy, used ${plan[i]}`);
+      return text;
+    } catch (e) {
+      last = e;
+      // busy or wrong model name: go on to the next one; anything else (bad key, bad request) would fail the same way again
+      const goOn = busy(e) || (e instanceof AiError && e.status === 404);
+      if (!goOn) throw e;
+      if (i === 0 && busy(e)) await sleep(1500);
+    }
+  }
+  throw busy(last) ? withHint(last as AiError, fallbacks.length > 0) : last;
+}
+
+function withHint(e: AiError, triedFallbacks: boolean): AiError {
+  return new AiError(
+    `${e.message}${triedFallbacks ? '（已自動重試並嘗試備用模型）' : '（可在設定加入備用模型）'}\n過幾分鐘再試，或改在非尖峰時段使用。`,
+    e.status,
+  );
+}
+
+async function geminiOnce(s: Settings, model: string, req: AiRequest): Promise<string> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const body = {
     systemInstruction: { parts: [{ text: req.system }] },

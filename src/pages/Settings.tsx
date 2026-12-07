@@ -109,6 +109,13 @@ export default function Settings({ settings, onChange, onRetakePlacement, syncSt
               Model
               <input value={settings.geminiModel} onChange={(e) => set('geminiModel', e.target.value)} />
             </label>
+            <label className="field">
+              備用模型（主要模型忙碌時自動改用，用逗號分隔）/ Fallback models
+              <input value={settings.geminiFallback} onChange={(e) => set('geminiFallback', e.target.value)} />
+            </label>
+            <p className="muted small">
+              看到「503 high demand」是 Google 那邊暫時太忙，不是你的金鑰或額度問題。App 會先重試一次，再依序試備用模型；備用模型也是免費層。若備用模型名稱找不到會自動跳過。
+            </p>
             <p className="muted small">
               到 aistudio.google.com 的「Get API key」免費建立金鑰。免費層的內容可能被用來改善 Google 產品，請不要輸入隱私資料。
               <br />

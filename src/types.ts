@@ -16,6 +16,8 @@ export interface Settings {
   geminiKey: string;
   openaiKey: string;
   geminiModel: string;
+  /** Comma separated Gemini models to try when the main one is busy (503/429). */
+  geminiFallback: string;
   openaiModel: string;
   level: Level | null; // null = placement test not taken yet
   newPerDay: number;
@@ -40,6 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
   geminiKey: '',
   openaiKey: '',
   geminiModel: 'gemini-3.1-flash-lite',
+  geminiFallback: 'gemini-3.5-flash-lite,gemini-3.6-flash',
   openaiModel: 'gpt-6-luna',
   level: null,
   newPerDay: 8,
